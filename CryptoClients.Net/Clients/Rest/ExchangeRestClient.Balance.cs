@@ -50,7 +50,8 @@ namespace CryptoClients.Net
 
         private IEnumerable<Task<HttpResult<SharedBalance[]>>> GetBalancesIntAsync(GetBalancesRequest request, IEnumerable<string>? exchanges, CancellationToken ct)
         {
-            var clients = GetSharedClients<IBalanceRestClient>(exchanges).Where(x => request.AccountType == null ? true : x.GetBalancesOptions.IsValid(request.AccountType.Value));
+            var clients = GetSharedClients<IBalanceRestClient>(exchanges).Where(x => request.AccountType == null ? true : x.GetBalancesOptions.IsValid(request.AccountType.Value))
+                .Where(x => request.TradingMode == null ? true : x.SupportedTradingModes.Contains(request.TradingMode.Value));
 
             var tasks = clients.Where(x => x.GetBalancesOptions.Supported).Select(x => x.GetBalancesAsync(request, ct));
             return tasks;
