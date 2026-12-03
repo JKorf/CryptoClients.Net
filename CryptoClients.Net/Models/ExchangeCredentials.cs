@@ -150,7 +150,13 @@ namespace CryptoClients.Net.Models
             }
             else if (exchange == "HyperLiquid")
             {
-                return new HyperLiquidCredentials(new HyperLiquidCredential(EthKey.FromPrivateKey(credential.Param1 ?? throw new ArgumentNullException(nameof(credential.Param1)))));
+                var privateKey = EthKey.FromPrivateKey(credential.Param1 ?? throw new ArgumentNullException(nameof(credential.Param1)));
+                var apiWallet = !string.IsNullOrEmpty(credential.Param2)
+                    && (bool.TryParse(credential.Param2, out var useApiWallet) ? useApiWallet : throw new ArgumentException("Invalid Param2 value for HyperLiquid credentials. Should be true or false"));
+                if (!apiWallet)
+                    return new HyperLiquidCredentials(new HyperLiquidCredential(privateKey));
+
+                return new HyperLiquidCredentials(new HyperLiquidCredential(EthKey.FromPublicAddress(credential.Key), privateKey));
             }
             else if (exchange == "Kraken")
             {
