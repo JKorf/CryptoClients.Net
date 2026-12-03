@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             xmlns:vm="using:CryptoVisualizer.Net.ViewModels"
+             x:Class="CryptoVisualizer.Net.Views.CandlestickView"
+             x:DataType="vm:CandlestickViewModel">
+    <Grid Margin="16,12" RowDefinitions="Auto,*,Auto">
+        <WrapPanel Orientation="Horizontal">
+            <StackPanel Margin="0,0,12,10" Spacing="4">
+                <TextBlock Text="Exchange" />
+                <ComboBox MinWidth="125"
+                          AutomationProperties.Name="Exchange"
+                          ItemsSource="{Binding Exchanges}"
+                          SelectedItem="{Binding SelectedExchange, Mode=TwoWay}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,12,10" Spacing="4">
+                <TextBlock Text="Asset" />
+                <ComboBox MinWidth="80"
+                          AutomationProperties.Name="Asset"
+                          ItemsSource="{Binding Assets}"
+                          SelectedItem="{Binding SelectedAsset, Mode=TwoWay}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,12,10" Spacing="4">
+                <TextBlock Text="Interval" />
+                <ComboBox MinWidth="92"
+                          AutomationProperties.Name="Interval"
+                          ItemsSource="{Binding Intervals}"
+                          SelectedItem="{Binding SelectedInterval, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CandleInterval">
+                            <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <Button Content="Refresh" Margin="0,0,8,10" VerticalAlignment="Bottom"
+                    Command="{Binding RefreshCommand}" />
+            <Button Content="Reset zoom" Margin="0,0,0,10" VerticalAlignment="Bottom"
+                    Command="{Binding ResetZoomCommand}" />
+        </WrapPanel>
+
+        <Border Grid.Row="1"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                BorderThickness="1" CornerRadius="6" Padding="4">
+            <Grid>
+                <lvc:CartesianChart Series="{Binding Series}"
+                                    XAxes="{Binding XAxes}"
+                                    ZoomMode="X, NoFit"
+                                    FindingStrategy="CompareOnlyXTakeClosest" />
+                <TextBlock Text="{Binding Status}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           TextAlignment="Center" TextWrapping="Wrap" Margin="20"
+                           IsHitTestVisible="False"
+                           AutomationProperties.LiveSetting="Polite" />
+            </Grid>
+        </Border>
+
+        <TextBlock Grid.Row="2" Margin="0,8,0,0"
+                   Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                   Text="{Binding HistoryStatus, TargetNullValue='Times in UTC · Scroll or pinch to zoom · Drag back to load older candles'}"
+                   AutomationProperties.LiveSetting="Polite"
+                   TextWrapping="Wrap" />
+    </Grid>
+</UserControl>

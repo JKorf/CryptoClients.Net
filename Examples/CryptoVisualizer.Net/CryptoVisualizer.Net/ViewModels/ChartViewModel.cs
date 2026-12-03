@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CryptoClients.Net.Interfaces;
 using CryptoExchange.Net.Objects;
 using CryptoExchange.Net.Objects.Sockets;
@@ -18,280 +18,260 @@ namespace CryptoVisualizer.Net.ViewModels
 {
     public partial class ChartViewModel : ViewModelBase
     {
-        private IExchangeSharedApiClient _client;
-        private double _minPriceBase = double.MaxValue;
-        private double _maxPriceBase = 0;
+        private const string AllExchanges = "All";
+        private const int ChartWindowSeconds = 30;
+        private const int HistoryRetentionSeconds = ChartWindowSeconds * 2;
+        private const double PricePadding = 0.0005; // 0.05% above and below the price range.
 
-        private readonly Dictionary<string, ISeries> _serieRefs = new Dictionary<string, ISeries>();
-        private bool _pendingScaleUpdate;
-        private Task _updateScaleTask;
-        private Task _removeOldTask;
+        private readonly IExchangeSharedApiClient _client;
+        private readonly Dictionary<string, StepLineSeries<DateTimePoint>> _seriesByExchange = new();
+        private readonly AsyncResetEvent _priceRangeRefresh = new(false, true);
+        private readonly Task _axisUpdateTask;
+        private readonly Task _historyMaintenanceTask;
+
+        private double _lowestPrice = double.MaxValue;
+        private double _highestPrice;
+        private bool _refreshPriceRangeOnNextTrade;
         private bool _running = true;
 
-        // The period being shown the chart, lower means it will move faster
-        private const int _chartPeriodSeconds = 30;
-        // The percentage of price increase/decrease that the chart will show above/below the max/min price on the chart
-        private const double _chartScalePercentage = 0.05;
-
-        private AsyncResetEvent _updateScaleWaiter = new AsyncResetEvent(false, true);
+        // Shared with the chart so it can read series while socket updates are arriving.
+        public object Sync { get; } = new();
 
         public ObservableCollection<ISeries> Series { get; set; } = [];
-        public object Sync { get; } = new object();
-        public ObservableCollection<ChartExchangeViewModel> EnabledExchanges { get; set; } = new ObservableCollection<ChartExchangeViewModel>();
-        
-        // Assets to choose from
+        public ObservableCollection<ChartExchangeViewModel> EnabledExchanges { get; set; } = [];
         public string[] Assets { get; set; } = ["BTC", "ETH", "XRP", "SOL"];
+        public Func<DateTime, string> Formatter { get; set; } = date => date.ToString("HH:mm:ss");
 
-        // Initially selected asset
         [ObservableProperty]
         public string _selectedAsset = "BTC";
+
         [ObservableProperty]
         public double _minLimit;
+
         [ObservableProperty]
         public double _maxLimit;
+
         [ObservableProperty]
         public double _minPrice;
+
         [ObservableProperty]
         public double _maxPrice;
 
         public ChartViewModel()
         {
             _client = App.Current.Services.GetRequiredService<IExchangeSharedApiClient>();
+            PropertyChanged += OnChartPropertyChanged;
 
-            PropertyChanged += PropChanged;
+            AddExchangeOption(AllExchanges);
+            foreach (var client in _client.GetCapabilities(SharedCapabilities.Trades.SubscribeTrades, TradingMode.Spot))
+                AddExchangeOption(client.Exchange);
 
-            var clients = _client.GetCapabilities(SharedCapabilities.Trades.SubscribeTrades, TradingMode.Spot);
-            var allExchange = new ChartExchangeViewModel("All");
-            allExchange.PropertyChanged += ExchangePropChange;
-            EnabledExchanges.Add(allExchange);
-
-            foreach (var client in clients)
-            {
-                var exchange = new ChartExchangeViewModel(client.Exchange);
-                exchange.PropertyChanged += ExchangePropChange;
-                EnabledExchanges.Add(exchange);
-            }
-
-            _updateScaleTask = UpdateScale();
-            _removeOldTask = RemoveOld();
+            _axisUpdateTask = UpdateAxisLimitsAsync();
+            _historyMaintenanceTask = MaintainChartHistoryAsync();
         }
 
         public async Task UnloadAsync()
         {
             _running = false;
-            foreach (var exchange in EnabledExchanges)
-            {
-                if (exchange.Subscription != null)
-                    await exchange.Subscription.CloseAsync();
-            }
-
-            await _updateScaleTask;
-            await _removeOldTask;
+            await CloseSubscriptionsAsync();
+            await _axisUpdateTask;
+            await _historyMaintenanceTask;
         }
 
-        private void PropChanged(object? sender, PropertyChangedEventArgs e)
+        private void AddExchangeOption(string exchangeName)
         {
-            if (e.PropertyName != nameof(SelectedAsset))
-                return;
-
-            _ = UpdateAsset();
+            var exchange = new ChartExchangeViewModel(exchangeName);
+            exchange.PropertyChanged += OnExchangePropertyChanged;
+            EnabledExchanges.Add(exchange);
         }
 
-        private async Task UpdateAsset()
+        private void OnChartPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            foreach (var exchange in EnabledExchanges)
-            {
-                if (exchange.Subscription != null)
-                    await exchange.Subscription.CloseAsync();
-            }
+            if (e.PropertyName == nameof(SelectedAsset))
+                _ = ChangeAssetAsync();
+        }
 
-            foreach (var serie in Series)
-                serie.Name = serie.Name!.Split(":")[0];
+        private async Task ChangeAssetAsync()
+        {
+            await CloseSubscriptionsAsync();
 
             lock (Sync)
             {
-                foreach (var series in _serieRefs)
-                    ((ObservableCollection<DateTimePoint>)series.Value.Values!).Clear();
+                foreach (var (exchangeName, series) in _seriesByExchange)
+                {
+                    series.Name = exchangeName;
+                    ((ObservableCollection<DateTimePoint>)series.Values!).Clear();
+                }
+
+                _refreshPriceRangeOnNextTrade = true;
             }
 
-            _pendingScaleUpdate = true;
+            foreach (var exchange in EnabledExchanges.Where(exchange => exchange.Enabled && exchange.Exchange != AllExchanges))
+                await SubscribeExchangeAsync(exchange);
+        }
 
+        private async Task CloseSubscriptionsAsync()
+        {
             foreach (var exchange in EnabledExchanges)
             {
-                if (exchange.Enabled)
-                    await SubscribeExchangeAsync(exchange);
+                if (exchange.Subscription is { } subscription)
+                    await subscription.CloseAsync();
             }
         }
 
-        private void ToggleAll(bool enabled)
+        private void OnExchangePropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            foreach (var exchange in EnabledExchanges.Where(x => x.Exchange != "All"))
-                exchange.Enabled = enabled;
-        }
-
-        private void ExchangePropChange(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName != nameof(ChartExchangeViewModel.Enabled))
+            if (e.PropertyName != nameof(ChartExchangeViewModel.Enabled) || sender is not ChartExchangeViewModel exchange)
                 return;
 
-            var obj = (ChartExchangeViewModel)sender!;
-            if (obj.Enabled)
+            if (exchange.Exchange == AllExchanges)
             {
-                if (obj.Exchange == "All")
-                {
-                    ToggleAll(true);
+                foreach (var option in EnabledExchanges.Where(option => option.Exchange != AllExchanges))
+                    option.Enabled = exchange.Enabled;
+
+                return;
+            }
+
+            if (exchange.Enabled)
+            {
+                AddExchangeSeries(exchange.Exchange);
+                _ = SubscribeExchangeAsync(exchange);
+                return;
+            }
+
+            if (exchange.Subscription is { } subscription)
+                _ = subscription.CloseAsync();
+
+            lock (Sync)
+            {
+                if (_seriesByExchange.Remove(exchange.Exchange, out var series))
+                    Series.Remove(series);
+            }
+        }
+
+        private void AddExchangeSeries(string exchangeName)
+        {
+            lock (Sync)
+            {
+                if (_seriesByExchange.ContainsKey(exchangeName))
                     return;
-                }
 
-                if (!_serieRefs.ContainsKey(obj.Exchange))
+                var series = new StepLineSeries<DateTimePoint>
                 {
-                    var newSerie = new StepLineSeries<DateTimePoint>
-                    {
-                        Name = obj.Exchange,
-                        Fill = null,
-                        GeometrySize = 5,
-                        Values = new ObservableCollection<DateTimePoint>()
-                    };
-                    Series.Add(newSerie);
-                    _serieRefs.Add(obj.Exchange, newSerie);
-                }
+                    Name = exchangeName,
+                    Fill = null,
+                    GeometrySize = 5,
+                    Values = new ObservableCollection<DateTimePoint>()
+                };
 
-                _ = SubscribeExchangeAsync(obj);
-                return;
-            }
-
-            if (obj.Exchange == "All")
-            {
-                ToggleAll(false);
-                return;
-            }
-
-            if (obj.Subscription != null)
-                _ = obj.Subscription.CloseAsync();
-
-            var serie = Series.SingleOrDefault(x => x.Name!.StartsWith(obj.Exchange));
-            if (serie != null)
-            {
-                _serieRefs.Remove(obj.Exchange);
-                Series.Remove(serie);
+                _seriesByExchange.Add(exchangeName, series);
+                Series.Add(series);
             }
         }
 
         private async Task SubscribeExchangeAsync(ChartExchangeViewModel exchange)
         {
-            var symbol2 = new SharedSymbol(TradingMode.Spot, SelectedAsset, SharedSymbol.UsdOrStable);
-            var result = await _client.GetCapability<ISubscribeTradesSocket>(exchange.Exchange, TradingMode.Spot)!
-                .Capability
-                .SubscribeToTradeUpdatesAsync(
-                    new SubscribeTradeRequest(
-                        symbol2, 
-                        new ExchangeParameters(new ExchangeParameter("Binance", "Aggregated", true)
-                    )
-                ), ProcessUpdate);
+            var symbol = new SharedSymbol(TradingMode.Spot, SelectedAsset, SharedSymbol.UsdOrStable);
+            var parameters = new ExchangeParameters(new ExchangeParameter("Binance", "Aggregated", true));
+            var request = new SubscribeTradeRequest(symbol, parameters);
+            var capability = _client.GetCapability<ISubscribeTradesSocket>(exchange.Exchange, TradingMode.Spot)!.Capability;
+            var result = await capability.SubscribeToTradeUpdatesAsync(request, OnTradeUpdate);
 
             if (result.Success)
                 exchange.Subscription = result.Data;
         }
 
-        private void ProcessUpdate(DataEvent<SharedTrade[]> upd)
+        private void OnTradeUpdate(DataEvent<SharedTrade[]> update)
         {
-            if (!_serieRefs.TryGetValue(upd.Exchange, out var serie))
+            var trades = update.Data;
+            if (trades.Length == 0)
                 return;
 
             lock (Sync)
-                serie.Name = upd.Exchange + ": " + Round(upd.Data.Last().Price);
-
-            var values = ((ObservableCollection<DateTimePoint>)serie.Values!);
-            foreach (var item in upd.Data)
             {
-                var price = (double)item.Price;
+                if (!_seriesByExchange.TryGetValue(update.Exchange, out var series))
+                    return;
 
-                lock (Sync)
-                    values.Add(new DateTimePoint(item.Timestamp, price));
+                series.Name = $"{update.Exchange}: {FormatPrice(trades[^1].Price)}";
 
-                if (price < _minPriceBase) 
-                    _minPriceBase = price;
-                
-                if (price > _maxPriceBase) 
-                    _maxPriceBase = price;
-                
-
-                if (_pendingScaleUpdate)
+                var points = (ObservableCollection<DateTimePoint>)series.Values!;
+                foreach (var trade in trades)
                 {
-                    _pendingScaleUpdate = false;
-                    _updateScaleWaiter.Set();
+                    var price = (double)trade.Price;
+                    points.Add(new DateTimePoint(trade.Timestamp, price));
+                    _lowestPrice = Math.Min(_lowestPrice, price);
+                    _highestPrice = Math.Max(_highestPrice, price);
                 }
-            }            
+
+                // Recalculate the range as soon as the new asset has prices.
+                if (_refreshPriceRangeOnNextTrade)
+                {
+                    _refreshPriceRangeOnNextTrade = false;
+                    _priceRangeRefresh.Set();
+                }
+            }
         }
 
-        private async Task UpdateScale()
+        private async Task UpdateAxisLimitsAsync()
         {
             while (_running)
             {
                 lock (Sync)
                 {
-                    var time = DateTime.UtcNow.AddSeconds(1);
-                    MinLimit = time.AddSeconds(-_chartPeriodSeconds).Ticks;
-                    MaxLimit = time.Ticks;
-
-                    MinPrice = _minPriceBase * (1 - (_chartScalePercentage / 100));
-                    MaxPrice = _maxPriceBase * (1 + (_chartScalePercentage / 100));
+                    var rightEdge = DateTime.UtcNow.AddSeconds(1);
+                    MinLimit = rightEdge.AddSeconds(-ChartWindowSeconds).Ticks;
+                    MaxLimit = rightEdge.Ticks;
+                    MinPrice = _lowestPrice * (1 - PricePadding);
+                    MaxPrice = _highestPrice * (1 + PricePadding);
                 }
 
                 await Task.Delay(100);
             }
         }
 
-        private async Task RemoveOld()
+        private async Task MaintainChartHistoryAsync()
         {
             while (_running)
             {
-                await _updateScaleWaiter.WaitAsync(TimeSpan.FromSeconds(5));
+                await _priceRangeRefresh.WaitAsync(TimeSpan.FromSeconds(5));
 
                 lock (Sync)
                 {
-                    foreach (var serie in Series)
+                    var now = DateTime.UtcNow;
+                    var historyCutoff = now.AddSeconds(-HistoryRetentionSeconds);
+                    var visibleCutoff = now.AddSeconds(-ChartWindowSeconds);
+
+                    foreach (var series in _seriesByExchange.Values)
                     {
-                        var toRemove = new List<DateTimePoint>();
-                        var values = ((ObservableCollection<DateTimePoint>)serie.Values!);
-                        foreach (DateTimePoint item in values.OrderBy(x => x.DateTime))
-                        {
-                            if (DateTime.UtcNow - item.DateTime < TimeSpan.FromSeconds(_chartPeriodSeconds * 2))
-                                break;
+                        var points = (ObservableCollection<DateTimePoint>)series.Values!;
+                        var expiredPoints = points.Where(point => point.DateTime <= historyCutoff)
+                            .OrderBy(point => point.DateTime)
+                            .ToArray();
 
-                            toRemove.Add(item);
-                        }
-
-                        foreach(var item in toRemove)
-                            values.Remove(item);
+                        foreach (var point in expiredPoints)
+                            points.Remove(point);
                     }
 
-                    var seriesWithPoints = Series.SelectMany(x => ((ObservableCollection<DateTimePoint>)x.Values!)
-                                                 .Where(x => DateTime.UtcNow - x.DateTime <= TimeSpan.FromSeconds(_chartPeriodSeconds)));
-                    if (seriesWithPoints.Any())
+                    var visiblePoints = _seriesByExchange.Values
+                        .SelectMany(series => series.Values!)
+                        .Where(point => point.DateTime >= visibleCutoff)
+                        .ToArray();
+
+                    if (visiblePoints.Length > 0)
                     {
-                        _minPriceBase = seriesWithPoints.Min(x => x.Value!.Value);
-                        _maxPriceBase = seriesWithPoints.Max(x => x.Value!.Value);
+                        _lowestPrice = visiblePoints.Min(point => point.Value!.Value);
+                        _highestPrice = visiblePoints.Max(point => point.Value!.Value);
                     }
                 }
             }
         }
 
-        private string Round(decimal value)
+        private static string FormatPrice(decimal price) => price switch
         {
-            if (value > 1000)
-                return value.ToString("F2");
-
-            if (value > 10)
-                return value.ToString("F3");
-
-            if (value > 0.1m)
-                return value.ToString("F5");
-
-            return value.ToString("F8");
-        }
-
-        public Func<DateTime, string> Formatter { get; set; } =
-            date => date.ToString("HH:mm:ss");
+            > 1000 => price.ToString("F2"),
+            > 10 => price.ToString("F3"),
+            > 0.1m => price.ToString("F5"),
+            _ => price.ToString("F8")
+        };
     }
 }
