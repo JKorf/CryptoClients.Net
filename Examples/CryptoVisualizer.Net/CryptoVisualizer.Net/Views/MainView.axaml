@@ -3,14 +3,40 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:net="using:CryptoVisualizer.Net"
-             xmlns:vm="clr-namespace:CryptoVisualizer.Net.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="CryptoVisualizer.Net.Views.MainView"
-             x:DataType="vm:MainViewModel">
-  <Design.DataContext>
-    <!-- This only sets the DataContext for the previewer in an IDE,
-         to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
-    <vm:MainViewModel />
-  </Design.DataContext>
-    <net:Chart />
+             x:Class="CryptoVisualizer.Net.Views.MainView">
+    <Grid RowDefinitions="Auto,*">
+        <Border Padding="16,8,16,0"
+                Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                BorderThickness="0,0,0,1">
+            <TabStrip x:Name="ChartMenu" AutomationProperties.Name="Chart selection">
+                <TabStrip.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </TabStrip.ItemsPanel>
+                <TabStrip.Styles>
+                    <Style Selector="TabStripItem">
+                        <Setter Property="FontSize" Value="16" />
+                        <Setter Property="FontWeight" Value="SemiBold" />
+                        <Setter Property="Padding" Value="16,10" />
+                    </Style>
+                </TabStrip.Styles>
+                <TabStripItem Content="Live trades" />
+                <TabStripItem x:Name="CandlesticksTab" Content="Candlesticks" />
+                <TabStripItem x:Name="TreemapTab" Content="Treemap" />
+            </TabStrip>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <net:Chart x:Name="LiveTradesView" />
+            <ContentControl x:Name="CandlestickHost" IsVisible="False"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch" />
+            <ContentControl x:Name="TreemapHost" IsVisible="False"
+                            HorizontalContentAlignment="Stretch"
+                            VerticalContentAlignment="Stretch" />
+        </Grid>
+    </Grid>
 </UserControl>

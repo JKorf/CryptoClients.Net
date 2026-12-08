@@ -1,0 +1,53 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:lvc="using:LiveChartsCore.SkiaSharpView.Avalonia"
+             xmlns:vm="using:CryptoVisualizer.Net.ViewModels"
+             x:Class="CryptoVisualizer.Net.Views.TreemapView"
+             x:DataType="vm:TreemapViewModel">
+    <Grid Margin="16,12" RowDefinitions="Auto,*,Auto">
+        <WrapPanel>
+            <StackPanel Margin="0,0,12,10" Spacing="4">
+                <TextBlock Text="Exchange" />
+                <ComboBox MinWidth="125" AutomationProperties.Name="Exchange"
+                          ItemsSource="{Binding Exchanges}"
+                          SelectedItem="{Binding SelectedExchange, Mode=TwoWay}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,12,10" Spacing="4">
+                <TextBlock Text="Quote currency" />
+                <ComboBox MinWidth="120" AutomationProperties.Name="Quote currency"
+                          ItemsSource="{Binding Quotes}"
+                          SelectedItem="{Binding SelectedQuote, Mode=TwoWay}" />
+            </StackPanel>
+            <Button Content="Refresh" Margin="0,0,0,10" VerticalAlignment="Bottom"
+                    Command="{Binding RefreshCommand}" />
+        </WrapPanel>
+
+        <Border Grid.Row="1" Padding="4" CornerRadius="6" BorderThickness="1"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}">
+            <Grid>
+                <lvc:TreemapChart Series="{Binding Series}" />
+                <TextBlock Text="{Binding Status}" Margin="20"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           TextWrapping="Wrap" TextAlignment="Center" IsHitTestVisible="False"
+                           AutomationProperties.LiveSetting="Polite" />
+            </Grid>
+        </Border>
+
+        <WrapPanel Grid.Row="2" Margin="0,8,0,0">
+            <TextBlock Text="Largest markets by 24h volume" Margin="0,0,18,4" />
+            <TextBlock Text="24h change" Margin="0,0,8,4" />
+            <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,4">
+                <Border Width="10" Height="10" CornerRadius="2" Background="#9D2C42" />
+                <TextBlock Text="Down" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,4">
+                <Border Width="10" Height="10" CornerRadius="2" Background="#374253" />
+                <TextBlock Text="Flat or unavailable" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,0,4">
+                <Border Width="10" Height="10" CornerRadius="2" Background="#0E6F4D" />
+                <TextBlock Text="Up" />
+            </StackPanel>
+        </WrapPanel>
+    </Grid>
+</UserControl>
