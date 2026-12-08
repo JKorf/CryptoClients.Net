@@ -220,6 +220,13 @@ Make a one time donation in a crypto currency of your choice. If you prefer to d
 https://github.com/sponsors/JKorf
 
 ## Release notes
+* Version 5.13.0 - 08 Dec 2026
+    * Updated reference CryptoExchange.Net to v13.6.0
+    * Updated client library versions
+    * Added (I)ExchangeClientOrderBookFactory 
+    * Added support for HyperLiquid separate signing wallet in credentials
+    * Fixed balances request ignoring TradingMode V1 Shared APIs
+
 * Version 5.12.0 - 27 Nov 2026
     * Updated reference CryptoExchange.Net to v13.4.0
     * Added Bitvavo support with JKorf.Bitvavo.Net 1.1.0
