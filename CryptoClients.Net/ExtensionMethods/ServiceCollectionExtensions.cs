@@ -293,6 +293,7 @@ namespace Microsoft.Extensions.DependencyInjection
                 x => new ExchangeSocketClient(enabledExchanges, x),
                 socketClientLifetime ?? ServiceLifetime.Singleton));
 
+            services.AddTransient<IExchangeClientOrderBookFactory>(x => new ExchangeClientOrderBookFactory(enabledExchanges, x));
             services.AddTransient<IExchangeOrderBookFactory>(x => new ExchangeOrderBookFactory(enabledExchanges, x));
             services.AddTransient<IExchangeTrackerFactory>(x => new ExchangeTrackerFactory(enabledExchanges, x));
             services.AddTransient<IExchangeUserClientProvider>(x => new ExchangeUserClientProvider(enabledExchanges, x));
@@ -433,6 +434,7 @@ namespace Microsoft.Extensions.DependencyInjection
                     globalOptions.EnabledExchanges,
                     serviceProvider));
 
+            services.AddTransient<IExchangeClientOrderBookFactory>(x => new ExchangeClientOrderBookFactory(globalOptions.EnabledExchanges, x));
             services.AddTransient<IExchangeOrderBookFactory>(x => new ExchangeOrderBookFactory(globalOptions.EnabledExchanges, x));
             services.AddTransient<IExchangeTrackerFactory>(x => new ExchangeTrackerFactory(globalOptions.EnabledExchanges, x));
             services.AddTransient<IExchangeUserClientProvider>(x => new ExchangeUserClientProvider(globalOptions.EnabledExchanges, x));
