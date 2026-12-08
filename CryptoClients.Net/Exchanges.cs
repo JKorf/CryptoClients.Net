@@ -402,7 +402,8 @@ namespace CryptoClients.Net
                 Exchange = HyperLiquidExchange.ExchangeName,
                 KeyDescription = "The public key",
                 Param1Required = true,
-                Param1Description = "Private key"
+                Param1Description = "Private key",
+                Param2Description = "Set to true when Param1 is the private key of an API wallet signing for the address in Key"
             }
         };
 
