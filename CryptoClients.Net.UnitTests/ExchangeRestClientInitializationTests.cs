@@ -7,6 +7,7 @@ using Bybit.Net;
 using Bybit.Net.Clients;
 using Bybit.Net.Interfaces;
 using Bybit.Net.Interfaces.Clients;
+using Bybit.Net.Interfaces.Clients.V5;
 using Bybit.Net.SymbolOrderBooks;
 using CryptoClients.Net.Enums;
 using CryptoClients.Net.Interfaces;
@@ -17,6 +18,95 @@ namespace CryptoClients.Net.UnitTests
 {
     public class ExchangeRestClientInitializationTests
     {
+        private sealed class TrackingRestClient(Action onSharedAccess) : BybitRestClient, IBybitRestClient
+        {
+            IBybitRestClientApi IBybitRestClient.V5Api
+            {
+                get
+                {
+                    onSharedAccess();
+                    return V5Api;
+                }
+            }
+        }
+
+        private sealed class TrackingSocketClient(Action onSharedAccess) : BybitSocketClient, IBybitSocketClient
+        {
+            IBybitSocketClientInverseApi IBybitSocketClient.V5InverseApi
+            {
+                get
+                {
+                    onSharedAccess();
+                    return V5InverseApi;
+                }
+            }
+        }
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        [TestCase(true, true)]
+        public void NativeAndSharedClientsInitializeIndependently(bool socket, bool failShared)
+        {
+            var nativeCalls = 0;
+            var sharedCalls = 0;
+            void OnSharedAccess()
+            {
+                Interlocked.Increment(ref sharedCalls);
+                if (failShared)
+                    throw new InvalidOperationException("Shared initialization failed");
+            }
+
+            var services = new ServiceCollection();
+            services.AddCryptoClients(options => options.EnabledExchanges = [Exchange.Bybit]);
+            services.AddTransient<IBybitRestClient>(_ =>
+            {
+                Interlocked.Increment(ref nativeCalls);
+                return new TrackingRestClient(OnSharedAccess);
+            });
+            services.AddTransient<IBybitSocketClient>(_ =>
+            {
+                Interlocked.Increment(ref nativeCalls);
+                return new TrackingSocketClient(OnSharedAccess);
+            });
+
+            using var provider = services.BuildServiceProvider();
+            var rest = provider.GetRequiredService<IExchangeRestClient>();
+            var sockets = provider.GetRequiredService<IExchangeSocketClient>();
+            object Native() => socket ? sockets.Bybit : rest.Bybit;
+            ISharedClient Shared() => (socket
+                ? sockets.GetExchangeSharedClients(Exchange.Bybit)
+                : rest.GetExchangeSharedClients(Exchange.Bybit)).First();
+
+            Assert.That(rest.TotalRequestsMade, Is.Zero);
+            Assert.That(sockets.CurrentConnections, Is.Zero);
+            Assert.That(nativeCalls, Is.Zero);
+
+            var clients = new object[16];
+            Parallel.For(0, clients.Length, i => clients[i] = Native());
+            Assert.That(clients, Is.All.SameAs(clients[0]));
+            Assert.That(nativeCalls, Is.EqualTo(1));
+            Assert.That(rest.TotalRequestsMade, Is.Zero);
+            Assert.That(sockets.CurrentConnections, Is.Zero);
+            Assert.That(sharedCalls, Is.Zero);
+
+            if (failShared)
+            {
+                Assert.Throws<InvalidOperationException>(() => Shared());
+                Assert.Throws<InvalidOperationException>(() => Shared());
+            }
+            else
+            {
+                var shared = new ISharedClient[16];
+                Parallel.For(0, shared.Length, i => shared[i] = Shared());
+                Assert.That(shared, Is.All.SameAs(shared[0]));
+            }
+
+            Assert.That(Native(), Is.SameAs(clients[0]));
+            Assert.That(sharedCalls, Is.EqualTo(1));
+            Assert.That(nativeCalls, Is.EqualTo(1));
+        }
+
         [Test]
         public void ResolvingAggregateClientDoesNotResolveExchangeClients()
         {

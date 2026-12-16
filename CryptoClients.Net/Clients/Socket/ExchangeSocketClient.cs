@@ -104,7 +104,6 @@ using Upbit.Net.Objects.Options;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using WhiteBit.Net;
 using WhiteBit.Net.Clients;
@@ -771,20 +770,18 @@ namespace CryptoClients.Net
 
         private sealed class SocketClientRegistration<T> : ISocketClientRegistration where T : ISocketClient
         {
-            public bool IsValueCreated => _value.IsValueCreated;
-            public T TypedClient => _value.Value.Client;
-            public ISocketClient Client => _value.Value.Client;
-            public IEnumerable<ISharedClient> SharedClients => _value.Value.SharedClients;
+            public bool IsValueCreated => _client.IsValueCreated;
+            public T TypedClient => _client.Value;
+            public ISocketClient Client => _client.Value;
+            public IEnumerable<ISharedClient> SharedClients => _sharedClients.Value;
 
-            private readonly Lazy<(T Client, ISharedClient[] SharedClients)> _value;
+            private readonly Lazy<T> _client;
+            private readonly Lazy<ISharedClient[]> _sharedClients;
 
             public SocketClientRegistration(Func<T> clientFactory, Func<T, ISharedClient[]> sharedClientFactory)
             {
-                _value = new Lazy<(T Client, ISharedClient[] SharedClients)>(() =>
-                {
-                    var client = clientFactory();
-                    return (client, sharedClientFactory(client));
-                }, LazyThreadSafetyMode.ExecutionAndPublication);
+                _client = new(clientFactory);
+                _sharedClients = new(() => sharedClientFactory(_client.Value));
             }
         }
 #pragma warning restore IL2091
