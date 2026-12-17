@@ -1,6 +1,8 @@
 using CryptoClients.Net.Models;
 using Aster.Net;
 using Aster.Net.Objects.Options;
+using Backpack.Net;
+using Backpack.Net.Objects.Options;
 using Binance.Net;
 using Binance.Net.Objects.Options;
 using BingX.Net;
@@ -98,6 +100,7 @@ namespace CryptoClients.Net
                 x => x.Value.ToArray());
 
             Register<AsterOptions, AsterRestOptions, AsterSocketOptions, AsterEnvironment>(AsterOptions.Create, Exchange.Aster, x => x.Rest, x => x.Socket, AsterEnvironment.GetEnvironmentByName, x => x.ApiCredentials = GlobalOptions.ApiCredentials?.Aster);
+            Register<BackpackOptions, BackpackRestOptions, BackpackSocketOptions, BackpackEnvironment>(BackpackOptions.Create, Exchange.Backpack, x => x.Rest, x => x.Socket, BackpackEnvironment.GetEnvironmentByName, x => x.ApiCredentials = GlobalOptions.ApiCredentials?.Backpack);
             Register<BinanceOptions, BinanceRestOptions, BinanceSocketOptions, BinanceEnvironment>(BinanceOptions.Create, Exchange.Binance, x => x.Rest, x => x.Socket, BinanceEnvironment.GetEnvironmentByName, x => x.ApiCredentials = GlobalOptions.ApiCredentials?.Binance);
             Register<BingXOptions, BingXRestOptions, BingXSocketOptions, BingXEnvironment>(BingXOptions.Create, Exchange.BingX, x => x.Rest, x => x.Socket, BingXEnvironment.GetEnvironmentByName, x => x.ApiCredentials = GlobalOptions.ApiCredentials?.BingX);
             Register<BitfinexOptions, BitfinexRestOptions, BitfinexSocketOptions, BitfinexEnvironment>(BitfinexOptions.Create, Exchange.Bitfinex, x => x.Rest, x => x.Socket, BitfinexEnvironment.GetEnvironmentByName, x => x.ApiCredentials = GlobalOptions.ApiCredentials?.Bitfinex);

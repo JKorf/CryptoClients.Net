@@ -1,4 +1,5 @@
 ﻿using Aster.Net;
+using Backpack.Net;
 using Aster.Net.Objects;
 using Binance.Net;
 using BingX.Net;
@@ -74,6 +75,10 @@ namespace CryptoClients.Net.Models
                     new AsterV3Credential(
                         EthKey.FromPrivateKey(credential.Key ?? throw new ArgumentNullException(nameof(credential.Key))),
                         EthKey.FromPrivateKey(credential.Param1 ?? throw new ArgumentNullException(nameof(credential.Param1)))));
+            }
+            else if (exchange == "Backpack")
+            {
+                return new BackpackCredentials(credential.Key, credential.Param1 ?? throw new ArgumentNullException(nameof(credential.Param1)));
             }
             else if (exchange == "Binance")
             {
@@ -263,6 +268,7 @@ namespace CryptoClients.Net.Models
             foreach (var item in exchangeCredentials)
             {
                 if (item.Key == "Aster") creds.Aster = item.Value as AsterCredentials;
+                else if (item.Key == "Backpack") creds.Backpack = item.Value as BackpackCredentials;
                 else if (item.Key == "Binance") creds.Binance = item.Value as BinanceCredentials;
                 else if (item.Key == "BingX") creds.BingX = item.Value as BingXCredentials;
                 else if (item.Key == "Bitfinex") creds.Bitfinex = item.Value as BitfinexCredentials;
@@ -304,6 +310,11 @@ namespace CryptoClients.Net.Models
         /// Aster API credentials
         /// </summary>
         public AsterCredentials? Aster { get; set; }
+
+        /// <summary>
+        /// Backpack API credentials
+        /// </summary>
+        public BackpackCredentials? Backpack { get; set; }
 
         /// <summary>
         /// Binance API credentials
@@ -464,6 +475,7 @@ namespace CryptoClients.Net.Models
             switch (exchange)
             {
                 case "Aster": return Aster;
+                case "Backpack": return Backpack;
                 case "Binance": return Binance;
                 case "BingX": return BingX;
                 case "Bitfinex": return Bitfinex;

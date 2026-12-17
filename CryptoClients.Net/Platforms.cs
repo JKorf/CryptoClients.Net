@@ -1,4 +1,5 @@
 ﻿using Aster.Net;
+using Backpack.Net;
 using Binance.Net;
 using BingX.Net;
 using Bitfinex.Net;
@@ -43,6 +44,11 @@ namespace CryptoClients.Net
         /// Aster platform info
         /// </summary>
         public static PlatformInfo Aster { get; } = AsterExchange.Metadata;
+
+        /// <summary>
+        /// Backpack platform info
+        /// </summary>
+        public static PlatformInfo Backpack { get; } = BackpackExchange.Metadata;
 
         /// <summary>
         /// Binance platform info
@@ -205,6 +211,7 @@ namespace CryptoClients.Net
         public static PlatformInfo[] All { get; } = new[]
         {
             Aster,
+            Backpack,
             Binance,
             BingX,
             Bitfinex,

@@ -1,5 +1,7 @@
 ﻿using Aster.Net;
 using Aster.Net.Interfaces;
+using Backpack.Net;
+using Backpack.Net.Interfaces;
 using Binance.Net;
 using Binance.Net.Interfaces;
 using BingX.Net;
@@ -82,6 +84,8 @@ namespace CryptoClients.Net
         /// <inheritdoc />
         public IAsterTrackerFactory Aster => GetFactory(Exchange.Aster, _aster);
         /// <inheritdoc />
+        public IBackpackTrackerFactory Backpack => GetFactory(Exchange.Backpack, _backpack);
+        /// <inheritdoc />
         public IBinanceTrackerFactory Binance => GetFactory(Exchange.Binance, _binance);
         /// <inheritdoc />
         public IBingXTrackerFactory BingX => GetFactory(Exchange.BingX, _bingX);
@@ -145,6 +149,7 @@ namespace CryptoClients.Net
 
         private HashSet<string>? _enabledExchanges;
         private Lazy<IAsterTrackerFactory> _aster = null!;
+        private Lazy<IBackpackTrackerFactory> _backpack = null!;
         private Lazy<IBinanceTrackerFactory> _binance = null!;
         private Lazy<IBingXTrackerFactory> _bingX = null!;
         private Lazy<IBitfinexTrackerFactory> _bitfinex = null!;
@@ -181,6 +186,7 @@ namespace CryptoClients.Net
         /// </summary>
         public ExchangeTrackerFactory(
             IAsterTrackerFactory aster,
+            IBackpackTrackerFactory backpack,
             IBinanceTrackerFactory binance,
             IBingXTrackerFactory bingx,
             IBitfinexTrackerFactory bitfinex,
@@ -213,7 +219,7 @@ namespace CryptoClients.Net
             IXTTrackerFactory xt)
         {
             InitializeFactories(null,
-                () => aster, () => binance, () => bingx, () => bitfinex, () => bitget, () => bitstamp, () => bitunix, () => bitvavo,
+                () => aster, () => backpack, () => binance, () => bingx, () => bitfinex, () => bitget, () => bitstamp, () => bitunix, () => bitvavo,
                 () => bloFin, () => bybit, () => coinbase, () => coinW, () => cryptoCom, () => deepCoin, () => gateIo,
                 () => htx, () => hyperLiquid, () => kraken, () => kucoin, () => lBank, () => lighter, () => mexc, () => okx,
                 () => pionex, () => polymarket, () => tapbit, () => toobit, () => upbit, () => weex, () => whiteBit, () => xt);
@@ -222,7 +228,7 @@ namespace CryptoClients.Net
         internal ExchangeTrackerFactory(IEnumerable<string>? enabledExchanges, IServiceProvider serviceProvider)
         {
             InitializeFactories(enabledExchanges,
-                () => serviceProvider.GetRequiredService<IAsterTrackerFactory>(), () => serviceProvider.GetRequiredService<IBinanceTrackerFactory>(),
+                () => serviceProvider.GetRequiredService<IAsterTrackerFactory>(), () => serviceProvider.GetRequiredService<IBackpackTrackerFactory>(), () => serviceProvider.GetRequiredService<IBinanceTrackerFactory>(),
                 () => serviceProvider.GetRequiredService<IBingXTrackerFactory>(), () => serviceProvider.GetRequiredService<IBitfinexTrackerFactory>(),
                 () => serviceProvider.GetRequiredService<IBitgetTrackerFactory>(),
                 () => serviceProvider.GetRequiredService<IBitstampTrackerFactory>(), () => serviceProvider.GetRequiredService<IBitunixTrackerFactory>(), () => serviceProvider.GetRequiredService<IBitvavoTrackerFactory>(),
@@ -296,6 +302,7 @@ namespace CryptoClients.Net
             return exchange switch
             {
                 "Aster" => Aster.CreateUserSpotDataTracker(config),
+                "Backpack" => Backpack.CreateUserSpotDataTracker(config),
                 "Binance" => Binance.CreateUserSpotDataTracker(config),
                 "BingX" => BingX.CreateUserSpotDataTracker(config),
                 "Bitfinex" => Bitfinex.CreateUserSpotDataTracker(config),
@@ -352,6 +359,7 @@ namespace CryptoClients.Net
             return exchange switch
             {
                 "Aster" => Aster.CreateUserSpotDataTracker(userIdentifier, credentials.Aster ?? throw new ArgumentNullException($"No credentials provided for {exchange}"), config, AsterEnvironment.GetEnvironmentByName(environment)),
+                "Backpack" => Backpack.CreateUserSpotDataTracker(userIdentifier, credentials.Backpack ?? throw new ArgumentNullException($"No credentials provided for {exchange}"), config, BackpackEnvironment.GetEnvironmentByName(environment)),
                 "Binance" => Binance.CreateUserSpotDataTracker(userIdentifier, credentials.Binance ?? throw new ArgumentNullException($"No credentials provided for {exchange}"), config, BinanceEnvironment.GetEnvironmentByName(environment)),
                 "BingX" => BingX.CreateUserSpotDataTracker(userIdentifier, credentials.BingX ?? throw new ArgumentNullException($"No credentials provided for {exchange}"), config, BingXEnvironment.GetEnvironmentByName(environment)),
                 "Bitfinex" => Bitfinex.CreateUserSpotDataTracker(userIdentifier, credentials.Bitfinex ?? throw new ArgumentNullException($"No credentials provided for {exchange}"), config, BitfinexEnvironment.GetEnvironmentByName(environment)),
@@ -418,6 +426,7 @@ namespace CryptoClients.Net
             return exchange switch
             {
                 "Aster" => Aster.CreateUserFuturesDataTracker(config),
+                "Backpack" => Backpack.CreateUserFuturesDataTracker(config),
                 "Binance" => tradeMode.IsLinear() ? Binance.CreateUserUsdFuturesDataTracker(config) : Binance.CreateUserCoinFuturesDataTracker(config),
                 "BingX" => BingX.BingXUserPerpetualFuturesDataTracker(config),
                 "Bitget" => Bitget.CreateUserFuturesDataTracker(
@@ -477,6 +486,7 @@ namespace CryptoClients.Net
             return exchange switch
             {
                 "Aster" => Aster.CreateUserFuturesDataTracker(userIdentifier, credentials.Aster ?? throw new ArgumentNullException($"No credentials provided for {exchange}"), config, AsterEnvironment.GetEnvironmentByName(environment)),
+                "Backpack" => Backpack.CreateUserFuturesDataTracker(userIdentifier, credentials.Backpack ?? throw new ArgumentNullException($"No credentials provided for {exchange}"), config, BackpackEnvironment.GetEnvironmentByName(environment)),
                 "Binance" => tradeMode.IsLinear() 
                                 ? Binance.CreateUserUsdFuturesDataTracker(userIdentifier, credentials.Binance ?? throw new ArgumentNullException($"No credentials provided for {exchange}"), config, BinanceEnvironment.GetEnvironmentByName(environment)) 
                                 : Binance.CreateUserCoinFuturesDataTracker(userIdentifier, credentials.Binance ?? throw new ArgumentNullException($"No credentials provided for {exchange}"), config, BinanceEnvironment.GetEnvironmentByName(environment)),
@@ -553,7 +563,7 @@ namespace CryptoClients.Net
 
         private void InitializeFactories(
             IEnumerable<string>? enabledExchanges,
-            Func<IAsterTrackerFactory> aster, Func<IBinanceTrackerFactory> binance, Func<IBingXTrackerFactory> bingX, Func<IBitfinexTrackerFactory> bitfinex,
+            Func<IAsterTrackerFactory> aster, Func<IBackpackTrackerFactory> backpack, Func<IBinanceTrackerFactory> binance, Func<IBingXTrackerFactory> bingX, Func<IBitfinexTrackerFactory> bitfinex,
             Func<IBitgetTrackerFactory> bitget, Func<IBitstampTrackerFactory> bitstamp, Func<IBitunixTrackerFactory> bitunix, Func<IBitvavoTrackerFactory> bitvavo,
             Func<IBloFinTrackerFactory> bloFin, Func<IBybitTrackerFactory> bybit, Func<ICoinbaseTrackerFactory> coinbase, 
             Func<ICoinWTrackerFactory> coinW, Func<ICryptoComTrackerFactory> cryptoCom, Func<IDeepCoinTrackerFactory> deepCoin, Func<IGateIoTrackerFactory> gateIo,
@@ -564,6 +574,7 @@ namespace CryptoClients.Net
         {
             _enabledExchanges = enabledExchanges == null ? null : new HashSet<string>(enabledExchanges, StringComparer.OrdinalIgnoreCase);
             _aster = new Lazy<IAsterTrackerFactory>(aster, LazyThreadSafetyMode.ExecutionAndPublication);
+            _backpack = new Lazy<IBackpackTrackerFactory>(backpack, LazyThreadSafetyMode.ExecutionAndPublication);
             _binance = new Lazy<IBinanceTrackerFactory>(binance, LazyThreadSafetyMode.ExecutionAndPublication);
             _bingX = new Lazy<IBingXTrackerFactory>(bingX, LazyThreadSafetyMode.ExecutionAndPublication);
             _bitfinex = new Lazy<IBitfinexTrackerFactory>(bitfinex, LazyThreadSafetyMode.ExecutionAndPublication);
@@ -604,6 +615,7 @@ namespace CryptoClients.Net
             return exchange switch
             {
                 "Aster" => Aster,
+                "Backpack" => Backpack,
                 "Binance" => Binance,
                 "BingX" => BingX,
                 "Bitfinex" => Bitfinex,

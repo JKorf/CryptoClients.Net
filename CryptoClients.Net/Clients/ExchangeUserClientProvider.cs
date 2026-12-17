@@ -2,6 +2,10 @@
 using Aster.Net.Clients;
 using Aster.Net.Interfaces.Clients;
 using Aster.Net.Objects.Options;
+using Backpack.Net;
+using Backpack.Net.Clients;
+using Backpack.Net.Interfaces.Clients;
+using Backpack.Net.Objects.Options;
 using Binance.Net;
 using Binance.Net.Clients;
 using Binance.Net.Interfaces.Clients;
@@ -144,6 +148,7 @@ namespace CryptoClients.Net.Clients
         private readonly bool _ownsProviders;
         private HashSet<string>? _enabledExchanges;
         private Lazy<IAsterUserClientProvider> _asterProvider = null!;
+        private Lazy<IBackpackUserClientProvider> _backpackProvider = null!;
         private Lazy<IBinanceUserClientProvider> _binanceProvider = null!;
         private Lazy<IBingXUserClientProvider> _bingXProvider = null!;
         private Lazy<IBitfinexUserClientProvider> _bitfinexProvider = null!;
@@ -182,6 +187,7 @@ namespace CryptoClients.Net.Clients
         /// </summary>
         public ExchangeUserClientProvider(Action<GlobalExchangeOptions>? globalOptions = null,
             Action<AsterOptions>? asterOptions = null,
+            Action<BackpackOptions>? backpackOptions = null,
             Action<BinanceOptions>? binanceOptions = null,
             Action<BingXOptions>? bingxOptions = null,
             Action<BitfinexOptions>? bitfinexOptions = null,
@@ -270,6 +276,7 @@ namespace CryptoClients.Net.Clients
                 ExchangeCredentials? credentials = global.ApiCredentials;
                 Dictionary<string, string?>? environments = global.ApiEnvironments;
                 asterOptions = SetGlobalOptions<AsterOptions, AsterRestOptions, AsterSocketOptions, AsterCredentials, AsterEnvironment>(global, asterOptions, credentials?.Aster, environments?.TryGetValue(Exchange.Aster, out var asterEnvName) == true ? AsterEnvironment.GetEnvironmentByName(asterEnvName)! : AsterEnvironment.Live);
+                backpackOptions = SetGlobalOptions<BackpackOptions, BackpackRestOptions, BackpackSocketOptions, BackpackCredentials, BackpackEnvironment>(global, backpackOptions, credentials?.Backpack, environments?.TryGetValue(Exchange.Backpack, out var backpackEnvName) == true ? BackpackEnvironment.GetEnvironmentByName(backpackEnvName)! : BackpackEnvironment.Live);
                 binanceOptions = SetGlobalOptions<BinanceOptions, BinanceRestOptions, BinanceSocketOptions, BinanceCredentials, BinanceEnvironment>(global, binanceOptions, credentials?.Binance, environments?.TryGetValue(Exchange.Binance, out var binanceEnvName) == true ? BinanceEnvironment.GetEnvironmentByName(binanceEnvName)! : BinanceEnvironment.Live);
                 bingxOptions = SetGlobalOptions<BingXOptions, BingXRestOptions, BingXSocketOptions, BingXCredentials, BingXEnvironment>(global, bingxOptions, credentials?.BingX, environments?.TryGetValue(Exchange.BingX, out var bingXEnvName) == true ? BingXEnvironment.GetEnvironmentByName(bingXEnvName)! : BingXEnvironment.Live);
                 bitfinexOptions = SetGlobalOptions<BitfinexOptions, BitfinexRestOptions, BitfinexSocketOptions, BitfinexCredentials, BitfinexEnvironment>(global, bitfinexOptions, credentials?.Bitfinex, environments?.TryGetValue(Exchange.Bitfinex, out var bitfinexEnvName) == true ? BitfinexEnvironment.GetEnvironmentByName(bitfinexEnvName)! : BitfinexEnvironment.Live);
@@ -303,7 +310,7 @@ namespace CryptoClients.Net.Clients
 
             _ownsProviders = true;
             InitializeProviders(enabledExchanges,
-                () => new AsterUserClientProvider(asterOptions), () => new BinanceUserClientProvider(binanceOptions),
+                () => new AsterUserClientProvider(asterOptions), () => new BackpackUserClientProvider(backpackOptions), () => new BinanceUserClientProvider(binanceOptions),
                 () => new BingXUserClientProvider(bingxOptions), () => new BitfinexUserClientProvider(bitfinexOptions),
                 () => new BitgetUserClientProvider(bitgetOptions),
                 () => new BitstampUserClientProvider(bitstampOptions), () => new BitunixUserClientProvider(bitunixOptions), () => new BitvavoUserClientProvider(bitvavoOptions),
@@ -328,6 +335,7 @@ namespace CryptoClients.Net.Clients
         /// </summary>
         public ExchangeUserClientProvider(
             IAsterUserClientProvider asterProvider,
+            IBackpackUserClientProvider backpackProvider,
             IBinanceUserClientProvider binanceProvider,
             IBingXUserClientProvider bingXProvider,
             IBitfinexUserClientProvider bitfinexProvider,
@@ -363,7 +371,7 @@ namespace CryptoClients.Net.Clients
             )
         {
             InitializeProviders(null,
-                () => asterProvider, () => binanceProvider, () => bingXProvider, () => bitfinexProvider,
+                () => asterProvider, () => backpackProvider, () => binanceProvider, () => bingXProvider, () => bitfinexProvider,
                 () => bitgetProvider, () => bitstampProvider, () => bitunixProvider, () => bitvavoProvider,
                 () => bloFinProvider, () => bybitProvider, () => coinbaseProvider,
                 () => coinGeckoRestClient, () => coinWProvider, () => cryptoComProvider, () => deepCoinProvider,
@@ -377,7 +385,7 @@ namespace CryptoClients.Net.Clients
         {
             _serviceProvider = serviceProvider;
             InitializeProviders(enabledExchanges,
-                () => serviceProvider.GetRequiredService<IAsterUserClientProvider>(), () => serviceProvider.GetRequiredService<IBinanceUserClientProvider>(),
+                () => serviceProvider.GetRequiredService<IAsterUserClientProvider>(), () => serviceProvider.GetRequiredService<IBackpackUserClientProvider>(), () => serviceProvider.GetRequiredService<IBinanceUserClientProvider>(),
                 () => serviceProvider.GetRequiredService<IBingXUserClientProvider>(), () => serviceProvider.GetRequiredService<IBitfinexUserClientProvider>(),
                 () => serviceProvider.GetRequiredService<IBitgetUserClientProvider>(),
                 () => serviceProvider.GetRequiredService<IBitstampUserClientProvider>(), () => serviceProvider.GetRequiredService<IBitunixUserClientProvider>(), () => serviceProvider.GetRequiredService<IBitvavoUserClientProvider>(),
@@ -413,6 +421,7 @@ namespace CryptoClients.Net.Clients
         public void ClearUserClients(string userIdentifier, string? exchange = null)
         {
             ClearIfCreated(Exchange.Aster, _asterProvider, x => x.ClearUserClients(userIdentifier), exchange);
+            ClearIfCreated(Exchange.Backpack, _backpackProvider, x => x.ClearUserClients(userIdentifier), exchange);
             ClearIfCreated(Exchange.Binance, _binanceProvider, x => x.ClearUserClients(userIdentifier), exchange);
             ClearIfCreated(Exchange.BingX, _bingXProvider, x => x.ClearUserClients(userIdentifier), exchange);
             ClearIfCreated(Exchange.Bitfinex, _bitfinexProvider, x => x.ClearUserClients(userIdentifier), exchange);
@@ -478,6 +487,7 @@ namespace CryptoClients.Net.Clients
             var client = new ExchangeRestClient(
                 _enabledExchanges,
                 () => _asterProvider.Value.GetRestClient(userIdentifier, credentials.Aster, environments.TryGetValue(Exchange.Aster, out var asterEnv) ? AsterEnvironment.GetEnvironmentByName(asterEnv) : null),
+                () => _backpackProvider.Value.GetRestClient(userIdentifier, credentials.Backpack, environments.TryGetValue(Exchange.Backpack, out var backpackEnv) ? BackpackEnvironment.GetEnvironmentByName(backpackEnv) : null),
                 () => _binanceProvider.Value.GetRestClient(userIdentifier, credentials.Binance, environments.TryGetValue(Exchange.Binance, out var binanceEnv) ? BinanceEnvironment.GetEnvironmentByName(binanceEnv) : null),
                 () => _bingXProvider.Value.GetRestClient(userIdentifier, credentials.BingX, environments.TryGetValue(Exchange.BingX, out var bingxEnv) ? BingXEnvironment.GetEnvironmentByName(bingxEnv) : null),
                 () => _bitfinexProvider.Value.GetRestClient(userIdentifier, credentials.Bitfinex, environments.TryGetValue(Exchange.Bitfinex, out var bitfinexEnv) ? BitfinexEnvironment.GetEnvironmentByName(bitfinexEnv) : null),
@@ -523,6 +533,7 @@ namespace CryptoClients.Net.Clients
             var client = new ExchangeSocketClient(
                 _enabledExchanges,
                 () => _asterProvider.Value.GetSocketClient(userIdentifier, credentials.Aster, environments.TryGetValue(Exchange.Aster, out var asterEnv) ? AsterEnvironment.GetEnvironmentByName(asterEnv) : null),
+                () => _backpackProvider.Value.GetSocketClient(userIdentifier, credentials.Backpack, environments.TryGetValue(Exchange.Backpack, out var backpackEnv) ? BackpackEnvironment.GetEnvironmentByName(backpackEnv) : null),
                 () => _binanceProvider.Value.GetSocketClient(userIdentifier, credentials.Binance, environments.TryGetValue(Exchange.Binance, out var binanceEnv) ? BinanceEnvironment.GetEnvironmentByName(binanceEnv) : null),
                 () => _bingXProvider.Value.GetSocketClient(userIdentifier, credentials.BingX, environments.TryGetValue(Exchange.BingX, out var bingxEnv) ? BingXEnvironment.GetEnvironmentByName(bingxEnv) : null),
                 () => _bitfinexProvider.Value.GetSocketClient(userIdentifier, credentials.Bitfinex, environments.TryGetValue(Exchange.Bitfinex, out var bitfinexEnv) ? BitfinexEnvironment.GetEnvironmentByName(bitfinexEnv) : null),
@@ -559,7 +570,7 @@ namespace CryptoClients.Net.Clients
 
         private void InitializeProviders(
             IEnumerable<string>? enabledExchanges,
-            Func<IAsterUserClientProvider> aster, Func<IBinanceUserClientProvider> binance, Func<IBingXUserClientProvider> bingX,
+            Func<IAsterUserClientProvider> aster, Func<IBackpackUserClientProvider> backpack, Func<IBinanceUserClientProvider> binance, Func<IBingXUserClientProvider> bingX,
             Func<IBitfinexUserClientProvider> bitfinex, Func<IBitgetUserClientProvider> bitget,
             Func<IBitstampUserClientProvider> bitstamp, Func<IBitunixUserClientProvider> bitunix, Func<IBitvavoUserClientProvider> bitvavo, Func<IBloFinUserClientProvider> bloFin,
             Func<IBybitUserClientProvider> bybit, Func<ICoinbaseUserClientProvider> coinbase,
@@ -573,6 +584,7 @@ namespace CryptoClients.Net.Clients
         {
             _enabledExchanges = enabledExchanges == null ? null : new HashSet<string>(enabledExchanges, StringComparer.OrdinalIgnoreCase);
             _asterProvider = CreateLazy(aster);
+            _backpackProvider = CreateLazy(backpack);
             _binanceProvider = CreateLazy(binance);
             _bingXProvider = CreateLazy(bingX);
             _bitfinexProvider = CreateLazy(bitfinex);

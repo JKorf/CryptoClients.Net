@@ -1,4 +1,5 @@
 ﻿using Aster.Net;
+using Backpack.Net;
 using Binance.Net;
 using BingX.Net;
 using Bitfinex.Net;
@@ -61,6 +62,27 @@ namespace CryptoClients.Net
                 KeyDescription = "The user private key",
                 Param1Required = true,
                 Param1Description = "The private signing key"
+            }
+        };
+
+        /// <summary>
+        /// Backpack exchange info
+        /// </summary>
+        public static ExchangeInfo Backpack { get; } = new ExchangeInfo
+        {
+            Name = BackpackExchange.Metadata.Id,
+            DisplayName = BackpackExchange.Metadata.DisplayName,
+            ImageUrl = BackpackExchange.Metadata.Logo,
+            Url = BackpackExchange.Metadata.Url,
+            ApiDocsUrl = BackpackExchange.Metadata.ApiDocsUrl,
+            Type = ExchangeType.CEX,
+            ApiEnvironments = BackpackEnvironment.All,
+            DynamicCredentialInfo = (mode) => new DynamicCredentialInfo
+            {
+                Exchange = BackpackExchange.Metadata.Id,
+                KeyDescription = "Base64-encoded Ed25519 public key",
+                Param1Required = true,
+                Param1Description = "Base64-encoded 32-byte Ed25519 private seed"
             }
         };
 
@@ -717,6 +739,7 @@ namespace CryptoClients.Net
         public static ExchangeInfo[] All { get; } = new[]
         {
             Aster,
+            Backpack,
             Binance,
             BingX,
             Bitfinex,
@@ -756,6 +779,7 @@ namespace CryptoClients.Net
             add
             {
                 AsterExchange.RateLimiter.RateLimitTriggered += value;
+                BackpackExchange.RateLimiter.RateLimitTriggered += value;
                 BinanceExchange.RateLimiter.RateLimitTriggered += value;
                 BingXExchange.RateLimiter.RateLimitTriggered += value;
                 BitfinexExchange.RateLimiter.RateLimitTriggered += value;
@@ -791,6 +815,7 @@ namespace CryptoClients.Net
             remove
             {
                 AsterExchange.RateLimiter.RateLimitTriggered -= value;
+                BackpackExchange.RateLimiter.RateLimitTriggered -= value;
                 BinanceExchange.RateLimiter.RateLimitTriggered -= value;
                 BingXExchange.RateLimiter.RateLimitTriggered -= value;
                 BitfinexExchange.RateLimiter.RateLimitTriggered -= value;
@@ -833,6 +858,7 @@ namespace CryptoClients.Net
             add
             {
                 AsterExchange.RateLimiter.RateLimitUpdated += value;
+                BackpackExchange.RateLimiter.RateLimitUpdated += value;
                 BinanceExchange.RateLimiter.RateLimitUpdated += value;
                 BingXExchange.RateLimiter.RateLimitUpdated += value;
                 BitfinexExchange.RateLimiter.RateLimitUpdated += value;
@@ -867,6 +893,7 @@ namespace CryptoClients.Net
             remove
             {
                 AsterExchange.RateLimiter.RateLimitUpdated -= value;
+                BackpackExchange.RateLimiter.RateLimitUpdated -= value;
                 BinanceExchange.RateLimiter.RateLimitUpdated -= value;
                 BingXExchange.RateLimiter.RateLimitUpdated -= value;
                 BitfinexExchange.RateLimiter.RateLimitUpdated -= value;

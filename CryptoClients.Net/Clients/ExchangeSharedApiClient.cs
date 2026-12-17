@@ -1,6 +1,9 @@
 using Aster.Net.Clients;
 using Aster.Net.Interfaces.Clients;
 using Aster.Net.Objects.Options;
+using Backpack.Net.Clients;
+using Backpack.Net.Interfaces.Clients;
+using Backpack.Net.Objects.Options;
 using Binance.Net.Clients;
 using Binance.Net.Interfaces.Clients;
 using Binance.Net.Objects.Options;
@@ -187,6 +190,9 @@ namespace CryptoClients.Net.Clients
             {
                 [Exchange.Aster] = Create(() =>
                     new AsterSharedApiClient(_exchangeRestClient.Aster, _exchangeSocketClient.Aster, optionsProvider.Get<AsterOptions>())),
+
+                [Exchange.Backpack] = Create(() =>
+                    new BackpackSharedApiClient(_exchangeRestClient.Backpack, _exchangeSocketClient.Backpack, optionsProvider.Get<BackpackOptions>())),
 
                 [Exchange.Binance] = Create(() =>
                     new BinanceSharedApiClient(_exchangeRestClient.Binance, _exchangeSocketClient.Binance, optionsProvider.Get<BinanceOptions>())),
@@ -412,6 +418,10 @@ namespace CryptoClients.Net.Clients
         /// <inheritdoc />
         public IAsterSharedApiClient Aster =>
             GetRequiredClient<IAsterSharedApiClient>(Exchange.Aster);
+
+        /// <inheritdoc />
+        public IBackpackSharedApiClient Backpack =>
+            GetRequiredClient<IBackpackSharedApiClient>(Exchange.Backpack);
 
         /// <inheritdoc />
         public IBinanceSharedApiClient Binance =>

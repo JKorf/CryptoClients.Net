@@ -117,13 +117,14 @@ Use `IExchangeUserClientProvider` to cache separate clients by user ID in multi-
 
 ## Available client libraries
 
-The package bundles 32 client libraries. Polymarket exposes its prediction-market endpoints through native clients and its perpetual futures through Shared API V2 surfaces such as `client.Polymarket.PerpsRest`. CoinGecko is a market-data integration available through the concrete `ExchangeRestClient.CoinGecko` property.
+The package bundles 33 client libraries. Polymarket exposes its prediction-market endpoints through native clients and its perpetual futures through Shared API V2 surfaces such as `client.Polymarket.PerpsRest`. CoinGecko is a market-data integration available through the concrete `ExchangeRestClient.CoinGecko` property.
 
 Use `Platform.All` for all bundled platform IDs and `Platforms.All` for their metadata. To determine which platforms can perform an operation, query `GetCapabilities` with the operation and trading mode.
 
 | Logo | Platform | Type | Included client library |
 | --- | --- | --- | --- |
 | <img src="https://raw.githubusercontent.com/JKorf/Aster.Net/refs/heads/main/Aster.Net/Icon/icon.png" alt="Aster" width="32" /> | Aster | DEX | [Jkorf.Aster.Net](https://www.nuget.org/packages/Jkorf.Aster.Net) |
+| <img src="https://raw.githubusercontent.com/JKorf/Backpack.Net/refs/heads/main/Backpack.Net/Icon/icon.png" alt="Backpack" width="32" /> | Backpack | CEX | [BackpackExchange.Net](https://www.nuget.org/packages/BackpackExchange.Net) |
 | <img src="https://raw.githubusercontent.com/JKorf/Binance.Net/refs/heads/master/Binance.Net/Icon/icon.png" alt="Binance" width="32" /> | Binance | CEX | [Binance.Net](https://www.nuget.org/packages/Binance.Net) |
 | <img src="https://raw.githubusercontent.com/JKorf/BingX.Net/refs/heads/main/BingX.Net/Icon/BingX.png" alt="BingX" width="32" /> | BingX | CEX | [JK.BingX.Net](https://www.nuget.org/packages/JK.BingX.Net) |
 | <img src="https://raw.githubusercontent.com/JKorf/Bitfinex.Net/refs/heads/master/Bitfinex.Net/Icon/icon.png" alt="Bitfinex" width="32" /> | Bitfinex | CEX | [Bitfinex.Net](https://www.nuget.org/packages/Bitfinex.Net) |

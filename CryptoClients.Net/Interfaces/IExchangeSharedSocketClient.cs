@@ -1,4 +1,5 @@
 ﻿using Aster.Net.Interfaces.Clients;
+using Backpack.Net.Interfaces.Clients;
 using Binance.Net.Interfaces.Clients;
 using BingX.Net.Interfaces.Clients;
 using Bitfinex.Net.Interfaces.Clients;
@@ -61,6 +62,10 @@ namespace CryptoClients.Net.Interfaces
         /// Aster Websocket API
         /// </summary>
         IAsterSocketClient Aster { get; }
+        /// <summary>
+        /// Backpack Websocket API
+        /// </summary>
+        IBackpackSocketClient Backpack { get; }
         /// <summary>
         /// Binance Websocket API
         /// </summary>

@@ -1,4 +1,5 @@
 ﻿using Aster.Net.Interfaces;
+using Backpack.Net.Interfaces;
 using Binance.Net.Interfaces;
 using BingX.Net.Interfaces;
 using Bitfinex.Net.Interfaces;
@@ -49,6 +50,10 @@ namespace CryptoClients.Net.Interfaces
         /// Aster tracker factory
         /// </summary>
         IAsterTrackerFactory Aster { get; }
+        /// <summary>
+        /// Backpack tracker factory
+        /// </summary>
+        IBackpackTrackerFactory Backpack { get; }
         /// <summary>
         /// Binance tracker factory
         /// </summary>

@@ -1,4 +1,5 @@
 ﻿using Aster.Net;
+using Backpack.Net;
 using Binance.Net;
 using BingX.Net;
 using Bitfinex.Net;
@@ -42,6 +43,10 @@ namespace CryptoClients.Net.Enums
         /// Aster
         /// </summary>
         public static string Aster => AsterExchange.ExchangeName;
+        /// <summary>
+        /// Backpack
+        /// </summary>
+        public static string Backpack => BackpackExchange.Metadata.Id;
         /// <summary>
         /// Binance
         /// </summary>
@@ -173,6 +178,7 @@ namespace CryptoClients.Net.Enums
         public static string[] All { get; } = new[]
         {
             Aster,
+            Backpack,
             Binance,
             BingX,
             Bitfinex,

@@ -2,6 +2,7 @@ using CryptoClients.Net.Models;
 using System;
 using System.Collections.Generic;
 using Aster.Net.Objects.Options;
+using Backpack.Net.Objects.Options;
 using Binance.Net.Objects.Options;
 using BingX.Net.Objects.Options;
 using Bitfinex.Net.Objects.Options;
@@ -63,6 +64,10 @@ namespace CryptoClients.Net
         /// Configure Aster API options
         /// </summary>
         public ClientConfigurationBuilder ConfigureAster(Action<AsterOptions> configure) => ConfigureCore(configure);
+        /// <summary>
+        /// Configure Backpack API options
+        /// </summary>
+        public ClientConfigurationBuilder ConfigureBackpack(Action<BackpackOptions> configure) => ConfigureCore(configure);
         /// <summary>
         /// Configure Binance API options
         /// </summary>

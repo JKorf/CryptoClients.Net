@@ -1,5 +1,7 @@
 ﻿using Aster.Net;
 using Aster.Net.Objects.Options;
+using Backpack.Net;
+using Backpack.Net.Objects.Options;
 using Binance.Net;
 using Binance.Net.Objects.Options;
 using BingX.Net;
@@ -86,6 +88,7 @@ namespace Microsoft.Extensions.DependencyInjection
         /// <param name="services">The service collection</param>
         /// <param name="globalOptions">The options to be applied for each exchange services. Can be overridden by providing exchange specific options.</param>
         /// <param name="asterOptions">The options options for the Aster services. Will override options provided in the global options</param>
+        /// <param name="backpackOptions">The options for the Backpack services. Will override options provided in the global options</param>
         /// <param name="binanceOptions">The options options for the Binance services. Will override options provided in the global options</param>
         /// <param name="bingxOptions">The options options for the BingX services. Will override options provided in the global options</param>
         /// <param name="bitfinexOptions">The options options for the Bitfinex services. Will override options provided in the global options</param>
@@ -123,6 +126,7 @@ namespace Microsoft.Extensions.DependencyInjection
             this IServiceCollection services,
             Action<GlobalExchangeOptions>? globalOptions = null,
             Action<AsterOptions>? asterOptions = null,
+            Action<BackpackOptions>? backpackOptions = null,
             Action<BinanceOptions>? binanceOptions = null,
             Action<BingXOptions>? bingxOptions = null,
             Action<BitfinexOptions>? bitfinexOptions = null,
@@ -215,6 +219,7 @@ namespace Microsoft.Extensions.DependencyInjection
                 ExchangeCredentials? credentials = global.ApiCredentials;
                 var environments = global.ApiEnvironments;
                 asterOptions = SetGlobalOptions<AsterOptions, AsterRestOptions, AsterSocketOptions, AsterCredentials, AsterEnvironment>(global, asterOptions, credentials?.Aster, environments?.TryGetValue(Exchange.Aster, out var asterEnvName) == true ? AsterEnvironment.GetEnvironmentByName(asterEnvName)! : AsterEnvironment.Live);
+                backpackOptions = SetGlobalOptions<BackpackOptions, BackpackRestOptions, BackpackSocketOptions, BackpackCredentials, BackpackEnvironment>(global, backpackOptions, credentials?.Backpack, environments?.TryGetValue(Exchange.Backpack, out var backpackEnvName) == true ? BackpackEnvironment.GetEnvironmentByName(backpackEnvName)! : BackpackEnvironment.Live);
                 binanceOptions = SetGlobalOptions<BinanceOptions, BinanceRestOptions, BinanceSocketOptions, BinanceCredentials, BinanceEnvironment>(global, binanceOptions, credentials?.Binance, environments?.TryGetValue(Exchange.Binance, out var binanceEnvName) == true ? BinanceEnvironment.GetEnvironmentByName(binanceEnvName)! : BinanceEnvironment.Live);
                 bingxOptions = SetGlobalOptions<BingXOptions, BingXRestOptions, BingXSocketOptions, BingXCredentials, BingXEnvironment>(global, bingxOptions, credentials?.BingX, environments?.TryGetValue(Exchange.BingX, out var bingxEnvName) == true ? BingXEnvironment.GetEnvironmentByName(bingxEnvName)! : BingXEnvironment.Live);
                 bitfinexOptions = SetGlobalOptions<BitfinexOptions, BitfinexRestOptions, BitfinexSocketOptions, BitfinexCredentials, BitfinexEnvironment>(global, bitfinexOptions, credentials?.Bitfinex, environments?.TryGetValue(Exchange.Bitfinex, out var bitfinexEnvName) == true ? BitfinexEnvironment.GetEnvironmentByName(bitfinexEnvName)! : BitfinexEnvironment.Live);
@@ -248,6 +253,7 @@ namespace Microsoft.Extensions.DependencyInjection
             }
 
             services.AddAster(asterOptions);
+            services.AddBackpack(backpackOptions);
             services.AddBinance(binanceOptions);
             services.AddBingX(bingxOptions);
             services.AddBitfinex(bitfinexOptions);
@@ -356,6 +362,7 @@ namespace Microsoft.Extensions.DependencyInjection
             }
 
             UpdateExchangeOptions("Aster", globalOptions);
+            UpdateExchangeOptions("Backpack", globalOptions);
             UpdateExchangeOptions("Binance", globalOptions);
             UpdateExchangeOptions("BingX", globalOptions);
             UpdateExchangeOptions("Bitfinex", globalOptions);
@@ -389,6 +396,7 @@ namespace Microsoft.Extensions.DependencyInjection
             UpdateExchangeOptions("XT", globalOptions);
 
             services.AddAster(configuration.GetSection("Aster"));
+            services.AddBackpack(configuration.GetSection("Backpack"));
             services.AddBinance(configuration.GetSection("Binance"));
             services.AddBingX(configuration.GetSection("BingX"));
             services.AddBitfinex(configuration.GetSection("Bitfinex"));

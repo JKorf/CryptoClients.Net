@@ -2,6 +2,10 @@ using Aster.Net;
 using Aster.Net.Clients;
 using Aster.Net.Interfaces.Clients;
 using Aster.Net.Objects.Options;
+using Backpack.Net;
+using Backpack.Net.Clients;
+using Backpack.Net.Interfaces.Clients;
+using Backpack.Net.Objects.Options;
 using Binance.Net;
 using Binance.Net.Clients;
 using Binance.Net.Interfaces.Clients;
@@ -149,6 +153,8 @@ namespace CryptoClients.Net
         /// <inheritdoc />
         public IAsterSocketClient Aster => GetClient(Exchange.Aster, _aster);
         /// <inheritdoc />
+        public IBackpackSocketClient Backpack => GetClient(Exchange.Backpack, _backpack);
+        /// <inheritdoc />
         public IBinanceSocketClient Binance => GetClient(Exchange.Binance, _binance);
         /// <inheritdoc />
         public IBingXSocketClient BingX => GetClient(Exchange.BingX, _bingX);
@@ -212,6 +218,7 @@ namespace CryptoClients.Net
         private HashSet<string>? _enabledExchanges;
         private IEnumerable<ISharedClient> _sharedClients => _clientRegistrations.Where(x => IsEnabled(x.Key)).SelectMany(x => x.Value.SharedClients);
         private SocketClientRegistration<IAsterSocketClient> _aster = null!;
+        private SocketClientRegistration<IBackpackSocketClient> _backpack = null!;
         private SocketClientRegistration<IBinanceSocketClient> _binance = null!;
         private SocketClientRegistration<IBingXSocketClient> _bingX = null!;
         private SocketClientRegistration<IBitfinexSocketClient> _bitfinex = null!;
@@ -248,7 +255,7 @@ namespace CryptoClients.Net
         public ExchangeSocketClient()
         {
             InitializeClients(null,
-                () => new AsterSocketClient(), () => new BinanceSocketClient(), () => new BingXSocketClient(), () => new BitfinexSocketClient(),
+                () => new AsterSocketClient(), () => new BackpackSocketClient(), () => new BinanceSocketClient(), () => new BingXSocketClient(), () => new BitfinexSocketClient(),
                 () => new BitgetSocketClient(), () => new BitstampSocketClient(), () => new BitunixSocketClient(), () => new BitvavoSocketClient(),
                 () => new BloFinSocketClient(), () => new BybitSocketClient(), () => new CoinbaseSocketClient(),
                 () => new CoinWSocketClient(), () => new CryptoComSocketClient(), () => new DeepCoinSocketClient(), () => new GateIoSocketClient(),
@@ -264,6 +271,7 @@ namespace CryptoClients.Net
         public ExchangeSocketClient(
             Action<GlobalExchangeOptions>? globalOptions = null,
             Action<AsterSocketOptions>? asterSocketOptions = null,
+            Action<BackpackSocketOptions>? backpackSocketOptions = null,
             Action<BinanceSocketOptions>? binanceSocketOptions = null,
             Action<BingXSocketOptions>? bingxSocketOptions = null,
             Action<BitfinexSocketOptions>? bitfinexSocketOptions = null,
@@ -297,6 +305,7 @@ namespace CryptoClients.Net
                 null,
                 Options.Create(ApplyOptionsDelegate(globalOptions)),
                 Options.Create(ApplyOptionsDelegate(asterSocketOptions)),
+                Options.Create(ApplyOptionsDelegate(backpackSocketOptions)),
                 Options.Create(ApplyOptionsDelegate(binanceSocketOptions)),
                 Options.Create(ApplyOptionsDelegate(bingxSocketOptions)),
                 Options.Create(ApplyOptionsDelegate(bitfinexSocketOptions)),
@@ -337,6 +346,7 @@ namespace CryptoClients.Net
             ILoggerFactory? loggerFactory = null,
             IOptions<GlobalExchangeOptions>? globalOptions = null,
             IOptions<AsterSocketOptions>? asterSocketOptions = null,
+            IOptions<BackpackSocketOptions>? backpackSocketOptions = null,
             IOptions<BinanceSocketOptions>? binanceSocketOptions = null,
             IOptions<BingXSocketOptions>? bingxSocketOptions = null,
             IOptions<BitfinexSocketOptions>? bitfinexSocketOptions = null,
@@ -402,6 +412,7 @@ namespace CryptoClients.Net
                 ExchangeCredentials? credentials = global.ApiCredentials;
                 Dictionary<string, string?>? environments = global.ApiEnvironments;
                 asterSocketOptions = SetGlobalSocketOptions(global, asterSocketOptions?.Value, credentials?.Aster, environments?.TryGetValue(Exchange.Aster, out var asterEnvName) == true ? AsterEnvironment.GetEnvironmentByName(asterEnvName)! : asterSocketOptions?.Value.Environment ?? AsterEnvironment.Live);
+                backpackSocketOptions = SetGlobalSocketOptions(global, backpackSocketOptions?.Value, credentials?.Backpack, environments?.TryGetValue(Exchange.Backpack, out var backpackEnvName) == true ? BackpackEnvironment.GetEnvironmentByName(backpackEnvName)! : backpackSocketOptions?.Value.Environment ?? BackpackEnvironment.Live);
                 binanceSocketOptions = SetGlobalSocketOptions(global, binanceSocketOptions?.Value, credentials?.Binance, environments?.TryGetValue(Exchange.Binance, out var binanceEnvName) == true ? BinanceEnvironment.GetEnvironmentByName(binanceEnvName)! : binanceSocketOptions?.Value.Environment ?? BinanceEnvironment.Live);
                 bingxSocketOptions = SetGlobalSocketOptions(global, bingxSocketOptions?.Value, credentials?.BingX, environments?.TryGetValue(Exchange.BingX, out var bingXEnvName) == true ? BingXEnvironment.GetEnvironmentByName(bingXEnvName)! : bingxSocketOptions?.Value.Environment ?? BingXEnvironment.Live);
                 bitfinexSocketOptions = SetGlobalSocketOptions(global, bitfinexSocketOptions?.Value, credentials?.Bitfinex, environments?.TryGetValue(Exchange.Bitfinex, out var bitfinexEnvName) == true ? BitfinexEnvironment.GetEnvironmentByName(bitfinexEnvName)! : bitfinexSocketOptions?.Value.Environment ?? BitfinexEnvironment.Live);
@@ -435,6 +446,7 @@ namespace CryptoClients.Net
 
             InitializeClients(globalOptions?.Value.EnabledExchanges,
                 () => new AsterSocketClient(asterSocketOptions ?? Options.Create(new AsterSocketOptions()), loggerFactory),
+                () => new BackpackSocketClient(backpackSocketOptions ?? Options.Create(new BackpackSocketOptions()), loggerFactory),
                 () => new BinanceSocketClient(binanceSocketOptions ?? Options.Create(new BinanceSocketOptions()), loggerFactory),
                 () => new BingXSocketClient(bingxSocketOptions ?? Options.Create(new BingXSocketOptions()), loggerFactory),
                 () => new BitfinexSocketClient(bitfinexSocketOptions ?? Options.Create(new BitfinexSocketOptions()), loggerFactory),
@@ -471,6 +483,7 @@ namespace CryptoClients.Net
         /// </summary>
         public ExchangeSocketClient(
             IAsterSocketClient aster,
+            IBackpackSocketClient backpack,
             IBinanceSocketClient binance,
             IBingXSocketClient bingx,
             IBitfinexSocketClient bitfinex,
@@ -502,7 +515,7 @@ namespace CryptoClients.Net
             IXTSocketClient xt)
         {
             InitializeClients(null,
-                () => aster, () => binance, () => bingx, () => bitfinex, () => bitget, () => bitstamp, () => bitunix, () => bitvavo,
+                () => aster, () => backpack, () => binance, () => bingx, () => bitfinex, () => bitget, () => bitstamp, () => bitunix, () => bitvavo,
                 () => bloFin, () => bybit, () => coinbase, () => coinW, () => cryptoCom, () => deepCoin, () => gateIo,
                 () => htx, () => hyperLiquid, () => kraken, () => kucoin, () => lBank, () => lighter, () => mexc, () => okx,
                 () => pionex, () => polymarket, () => toobit, () => upbit, () => weex, () => whiteBit, () => xt);
@@ -519,6 +532,7 @@ namespace CryptoClients.Net
             globalOptions: Options.Create(
                 (configuration ?? throw new ArgumentNullException(nameof(configuration))).GlobalOptions),
             asterSocketOptions: configuration.CreateOptions<AsterSocketOptions>(),
+            backpackSocketOptions: configuration.CreateOptions<BackpackSocketOptions>(),
             binanceSocketOptions: configuration.CreateOptions<BinanceSocketOptions>(),
             bingxSocketOptions: configuration.CreateOptions<BingXSocketOptions>(),
             bitfinexSocketOptions: configuration.CreateOptions<BitfinexSocketOptions>(),
@@ -554,7 +568,7 @@ namespace CryptoClients.Net
         internal ExchangeSocketClient(IEnumerable<string>? enabledExchanges, IServiceProvider serviceProvider)
         {
             InitializeClients(enabledExchanges,
-                () => serviceProvider.GetRequiredService<IAsterSocketClient>(), () => serviceProvider.GetRequiredService<IBinanceSocketClient>(),
+                () => serviceProvider.GetRequiredService<IAsterSocketClient>(), () => serviceProvider.GetRequiredService<IBackpackSocketClient>(), () => serviceProvider.GetRequiredService<IBinanceSocketClient>(),
                 () => serviceProvider.GetRequiredService<IBingXSocketClient>(), () => serviceProvider.GetRequiredService<IBitfinexSocketClient>(),
                 () => serviceProvider.GetRequiredService<IBitgetSocketClient>(),
                 () => serviceProvider.GetRequiredService<IBitstampSocketClient>(), () => serviceProvider.GetRequiredService<IBitunixSocketClient>(), () => serviceProvider.GetRequiredService<IBitvavoSocketClient>(),
@@ -574,7 +588,7 @@ namespace CryptoClients.Net
 
         internal ExchangeSocketClient(
             IEnumerable<string>? enabledExchanges,
-            Func<IAsterSocketClient> aster, Func<IBinanceSocketClient> binance, Func<IBingXSocketClient> bingX, Func<IBitfinexSocketClient> bitfinex,
+            Func<IAsterSocketClient> aster, Func<IBackpackSocketClient> backpack, Func<IBinanceSocketClient> binance, Func<IBingXSocketClient> bingX, Func<IBitfinexSocketClient> bitfinex,
             Func<IBitgetSocketClient> bitget, Func<IBitstampSocketClient> bitstamp, Func<IBitunixSocketClient> bitunix, Func<IBitvavoSocketClient> bitvavo,
             Func<IBloFinSocketClient> bloFin, Func<IBybitSocketClient> bybit, Func<ICoinbaseSocketClient> coinbase, 
             Func<ICoinWSocketClient> coinW, Func<ICryptoComSocketClient> cryptoCom, Func<IDeepCoinSocketClient> deepCoin, Func<IGateIoSocketClient> gateIo,
@@ -584,7 +598,7 @@ namespace CryptoClients.Net
             Func<IWeexSocketClient> weex, Func<IWhiteBitSocketClient> whiteBit, Func<IXTSocketClient> xt)
         {
             InitializeClients(enabledExchanges,
-                aster, binance, bingX, bitfinex, bitget, bitstamp, bitunix, bitvavo, bloFin, bybit, coinbase,
+                aster, backpack, binance, bingX, bitfinex, bitget, bitstamp, bitunix, bitvavo, bloFin, bybit, coinbase,
                 coinW, cryptoCom, deepCoin, gateIo, htx, hyperLiquid, kraken, kucoin, lBank, lighter, mexc, okx,
                 pionex, polymarket, toobit, upbit, weex, whiteBit, xt);
         }
@@ -618,6 +632,7 @@ namespace CryptoClients.Net
             }
 
             SetCredentialsIfNotNull(Exchange.Aster, credentials.Aster, () => Aster.SetApiCredentials(credentials.Aster!));
+            SetCredentialsIfNotNull(Exchange.Backpack, credentials.Backpack, () => Backpack.SetApiCredentials(credentials.Backpack!));
             SetCredentialsIfNotNull(Exchange.Binance, credentials.Binance, () => Binance.SetApiCredentials(credentials.Binance!));
             SetCredentialsIfNotNull(Exchange.BingX, credentials.BingX, () => BingX.SetApiCredentials(credentials.BingX!));
             SetCredentialsIfNotNull(Exchange.Bitfinex, credentials.Bitfinex, () => Bitfinex.SetApiCredentials(credentials.Bitfinex!));
@@ -680,7 +695,7 @@ namespace CryptoClients.Net
 
         private void InitializeClients(
             IEnumerable<string>? enabledExchanges,
-            Func<IAsterSocketClient> aster, Func<IBinanceSocketClient> binance, Func<IBingXSocketClient> bingX, Func<IBitfinexSocketClient> bitfinex,
+            Func<IAsterSocketClient> aster, Func<IBackpackSocketClient> backpack, Func<IBinanceSocketClient> binance, Func<IBingXSocketClient> bingX, Func<IBitfinexSocketClient> bitfinex,
             Func<IBitgetSocketClient> bitget, Func<IBitstampSocketClient> bitstamp, Func<IBitunixSocketClient> bitunix, Func<IBitvavoSocketClient> bitvavo,
             Func<IBloFinSocketClient> bloFin, Func<IBybitSocketClient> bybit, Func<ICoinbaseSocketClient> coinbase,
             Func<ICoinWSocketClient> coinW, Func<ICryptoComSocketClient> cryptoCom, Func<IDeepCoinSocketClient> deepCoin, Func<IGateIoSocketClient> gateIo,
@@ -704,6 +719,7 @@ namespace CryptoClients.Net
                 ISharedClient futures = x.FuturesV3Api.SharedClient;
                 return [spot, futures];
             });
+            _backpack = Register(Exchange.Backpack, backpack, x => []);
             _binance = Register(Exchange.Binance, binance, x => [x.SpotApi.SharedClient, x.UsdFuturesApi.SharedClient, x.CoinFuturesApi.SharedClient]);
             _bingX = Register(Exchange.BingX, bingX, x => [x.SpotApi.SharedClient, x.PerpetualFuturesApi.SharedClient]);
             _bitfinex = Register(Exchange.Bitfinex, bitfinex, x => [x.ExchangeApi.SharedClient]);
