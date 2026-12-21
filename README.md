@@ -221,6 +221,12 @@ Make a one time donation in a crypto currency of your choice. If you prefer to d
 https://github.com/sponsors/JKorf
 
 ## Release notes
+* Version 5.14.0 - 21 Dec 2026
+    * Updated reference CryptoExchange.Net to v13.10.0
+    * Added Backpack support with BackpackExchange.Net 1.0.0
+    * Updated client library versions
+    * Updated internal client registration to improve lazy handling
+
 * Version 5.13.0 - 08 Dec 2026
     * Updated reference CryptoExchange.Net to v13.6.0
     * Updated client library versions
