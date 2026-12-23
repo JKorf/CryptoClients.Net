@@ -118,6 +118,9 @@ using Polymarket.Net.Clients;
 using Polymarket.Net.Interfaces.Clients;
 using Polymarket.Net.Objects.Options;
 using System;
+#if NET8_0_OR_GREATER
+using System.Diagnostics.CodeAnalysis;
+#endif
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
@@ -740,7 +743,11 @@ namespace CryptoClients.Net
         {
             _enabledExchanges = enabledExchanges == null ? null : new HashSet<string>(enabledExchanges, StringComparer.OrdinalIgnoreCase);
 
-            RestClientRegistration<T> Register<T>(string name, Func<T> clientFactory, Func<T, ISharedClient[]> sharedClientFactory) where T : IRestClient
+            RestClientRegistration<T> Register<
+#if NET8_0_OR_GREATER
+                [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
+#endif
+                T>(string name, Func<T> clientFactory, Func<T, ISharedClient[]> sharedClientFactory) where T : IRestClient
             {
                 var registration = new RestClientRegistration<T>(clientFactory, sharedClientFactory);
                 _clientRegistrations[name] = registration;
@@ -804,8 +811,11 @@ namespace CryptoClients.Net
                 .OfType<T>();
         }
 
-#pragma warning disable IL2091
-        private T GetClient<T>(string name, RestClientRegistration<T> registration) where T : IRestClient
+        private T GetClient<
+#if NET8_0_OR_GREATER
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
+#endif
+            T>(string name, RestClientRegistration<T> registration) where T : IRestClient
         {
             if (!IsEnabled(name))
                 throw new InvalidOperationException($"The {name} client is disabled. Add it to {nameof(GlobalExchangeOptions.EnabledExchanges)} before accessing it.");
@@ -820,7 +830,11 @@ namespace CryptoClients.Net
             IEnumerable<ISharedClient> SharedClients { get; }
         }
 
-        private class RestClientRegistration<T> : IRestClientRegistration where T : IRestClient
+        private class RestClientRegistration<
+#if NET8_0_OR_GREATER
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
+#endif
+            T> : IRestClientRegistration where T : IRestClient
         {
             public bool IsValueCreated => _client.IsValueCreated;
             public T TypedClient => _client.Value;
@@ -836,6 +850,5 @@ namespace CryptoClients.Net
                 _sharedClients = new(() => sharedClientFactory(_client.Value));
             }
         }
-#pragma warning restore IL2091
     }
 }

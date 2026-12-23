@@ -106,6 +106,9 @@ using Upbit.Net.Clients;
 using Upbit.Net.Interfaces.Clients;
 using Upbit.Net.Objects.Options;
 using System;
+#if NET8_0_OR_GREATER
+using System.Diagnostics.CodeAnalysis;
+#endif
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -706,7 +709,11 @@ namespace CryptoClients.Net
         {
             _enabledExchanges = enabledExchanges == null ? null : new HashSet<string>(enabledExchanges, StringComparer.OrdinalIgnoreCase);
 
-            SocketClientRegistration<T> Register<T>(string name, Func<T> clientFactory, Func<T, ISharedClient[]> sharedClientFactory) where T : ISocketClient
+            SocketClientRegistration<T> Register<
+#if NET8_0_OR_GREATER
+                [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
+#endif
+                T>(string name, Func<T> clientFactory, Func<T, ISharedClient[]> sharedClientFactory) where T : ISocketClient
             {
                 var registration = new SocketClientRegistration<T>(clientFactory, sharedClientFactory);
                 _clientRegistrations[name] = registration;
@@ -768,8 +775,11 @@ namespace CryptoClients.Net
                 .OfType<T>();
         }
 
-#pragma warning disable IL2091
-        private T GetClient<T>(string name, SocketClientRegistration<T> registration) where T : ISocketClient
+        private T GetClient<
+#if NET8_0_OR_GREATER
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
+#endif
+            T>(string name, SocketClientRegistration<T> registration) where T : ISocketClient
         {
             if (!IsEnabled(name))
                 throw new InvalidOperationException($"The {name} client is disabled. Add it to {nameof(GlobalExchangeOptions.EnabledExchanges)} before accessing it.");
@@ -784,7 +794,11 @@ namespace CryptoClients.Net
             IEnumerable<ISharedClient> SharedClients { get; }
         }
 
-        private sealed class SocketClientRegistration<T> : ISocketClientRegistration where T : ISocketClient
+        private sealed class SocketClientRegistration<
+#if NET8_0_OR_GREATER
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
+#endif
+            T> : ISocketClientRegistration where T : ISocketClient
         {
             public bool IsValueCreated => _client.IsValueCreated;
             public T TypedClient => _client.Value;
@@ -800,6 +814,5 @@ namespace CryptoClients.Net
                 _sharedClients = new(() => sharedClientFactory(_client.Value));
             }
         }
-#pragma warning restore IL2091
     }
 }

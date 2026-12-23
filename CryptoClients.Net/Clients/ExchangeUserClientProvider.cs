@@ -113,6 +113,9 @@ using Polymarket.Net.Interfaces.Clients;
 using Polymarket.Net.Objects.Options;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+#if NET8_0_OR_GREATER
+using System.Diagnostics.CodeAnalysis;
+#endif
 using System.Collections.Generic;
 using System.Threading;
 using Toobit.Net;
@@ -619,8 +622,11 @@ namespace CryptoClients.Net.Clients
             _xtProvider = CreateLazy(xt);
         }
 
-#pragma warning disable IL2091
-        private void ClearIfCreated<T>(string name, Lazy<T> provider, Action<T> clearAction, string? exchange)
+        private void ClearIfCreated<
+#if NET8_0_OR_GREATER
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
+#endif
+            T>(string name, Lazy<T> provider, Action<T> clearAction, string? exchange)
         {
             if ((exchange == null || string.Equals(exchange, name, StringComparison.OrdinalIgnoreCase))
                 && IsEnabled(name)
@@ -632,8 +638,11 @@ namespace CryptoClients.Net.Clients
 
         private bool IsEnabled(string name) => _enabledExchanges == null || _enabledExchanges.Contains(name);
 
-        private static Lazy<T> CreateLazy<T>(Func<T> factory)
+        private static Lazy<T> CreateLazy<
+#if NET8_0_OR_GREATER
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
+#endif
+            T>(Func<T> factory)
             => new(factory, LazyThreadSafetyMode.ExecutionAndPublication);
-#pragma warning restore IL2091
     }
 }

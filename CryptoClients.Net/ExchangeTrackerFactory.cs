@@ -62,6 +62,9 @@ using Pionex.Net.Interfaces;
 using Polymarket.Net;
 using Polymarket.Net.Interfaces;
 using System;
+#if NET8_0_OR_GREATER
+using System.Diagnostics.CodeAnalysis;
+#endif
 using System.Collections.Generic;
 using System.Threading;
 using Tapbit.Net;
@@ -651,15 +654,17 @@ namespace CryptoClients.Net
 
         private bool IsEnabled(string name) => _enabledExchanges == null || _enabledExchanges.Contains(name);
 
-#pragma warning disable IL2091
-        private T GetFactory<T>(string name, Lazy<T> factory)
+        private T GetFactory<
+#if NET8_0_OR_GREATER
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
+#endif
+            T>(string name, Lazy<T> factory)
         {
             if (!IsEnabled(name))
                 throw new InvalidOperationException($"The {name} tracker factory is disabled. Add it to {nameof(GlobalExchangeOptions.EnabledExchanges)} before accessing it.");
 
             return factory.Value;
         }
-#pragma warning restore IL2091
 
     }
 }
