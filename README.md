@@ -10,6 +10,8 @@ CryptoClients.Net is a C# library for consuming cryptocurrency market data, stre
 
 [Quick start](#quick-start) · [Choose a client](#choose-a-client) · [Configuration](#configuration) · [Included platforms](#available-client-libraries) · [Release notes](#release-notes)
 
+> **Opening an exchange account?** [Find your exchange's referral link](#referral-links) to support development. Eligible accounts may receive a trading fee discount or rebate.
+
 ## Quick start
 
 Install the package in an existing C# project.
@@ -183,33 +185,30 @@ https://discord.gg/MSpeEtSY8t
 
 ### Referral links
 
-Using these links supports the project and may provide the listed fee discount.
+The project may earn a commission when you sign up. Check the exchange's terms for eligibility and current benefits.
 
-<details>
-<summary>Show referral links</summary>
-
-|Exchange|Type|Referral link|Fee discount|
+|Exchange|Type|Referral link|Referral benefit|
 |--|--|--|--|
-|Aster|DEX|[Link](https://www.asterdex.com/en/referral/FD2E11)|4%|
-|Binance|CEX|[Link](https://accounts.binance.com/register?ref=X5K3F2ZG)|20%|
-|BingX|CEX|[Link](https://bingx.com/invite/FFHRJKWG/)|20%|
-|Bitget|CEX|[Link](https://partner.bitget.com/bg/1qlf6pj1)|20%|
-|Bybit|CEX|[Link](https://partner.bybit.com/b/jkorf)|-|
-|Coinbase|CEX|[Link](https://advanced.coinbase.com/join/T6H54H8)|-|
-|CoinW|CEX|[Link](https://www.coinw.com/en_US/register?r=3912706)|-|
-|Crypto.com|CEX|[Link](https://crypto.com/exch/26ge92xbkn)|-|
-|DeepCoin|CEX|[Link](https://s.deepcoin.com/jddhfca)|-|
-|Gate.io|CEX|[Link](https://www.gate.io/share/JKorf)|20%|
-|HTX|CEX|[Link](https://www.htx.com/invite/en-us/1f?invite_code=ekek5223)|30%|
-|HyperLiquid|DEX|[Link](https://app.hyperliquid.xyz/join/JKORF)|4%|
-|Kucoin|CEX|[Link](https://www.kucoin.com/r/rf/QBS4FPED)|-|
-|OKX|CEX|[Link](https://www.okx.com/join/14592495)|20%|
-|Tapbit|CEX|[Link](https://www.tapbit.com/en/invite/SPBGMSK)|-|
-|Toobit|CEX|[Link](https://www.toobit.com/en-US/register?invite_code=zsV19h)|-|
-|WhiteBit|CEX|[Link](https://whitebit.com/referral/a8e59b59-186c-4662-824c-3095248e0edf)|-|
-|XT|CEX|[Link](https://www.xt.com/ru/accounts/register?ref=CZG39C)|25%|
-
-</details>
+|Aster|DEX|[FD2E11](https://www.asterdex.com/en/referral/FD2E11)|4%|
+|Binance|CEX|[Sign up](https://accounts.binance.com/register?ref=X5K3F2ZG)|20%|
+|BingX|CEX|[Sign up](https://bingx.com/invite/FFHRJKWG/)|20%|
+|Bitget|CEX|[Sign up](https://partner.bitget.com/bg/1qlf6pj1)|20%|
+|Bybit|CEX|[Sign up](https://partner.bybit.com/b/jkorf)|-|
+|Coinbase|CEX|[Sign up](https://advanced.coinbase.com/join/T6H54H8)|-|
+|CoinW|CEX|[3912706](https://www.coinw.com/en_US/register?r=3912706)|-|
+|Crypto.com|CEX|[Sign up](https://crypto.com/exch/26ge92xbkn)|-|
+|DeepCoin|CEX|[Sign up](https://s.deepcoin.com/jddhfca)|-|
+|Gate.io|CEX|[Sign up](https://www.gate.io/share/JKorf)|20%|
+|HTX|CEX|[fxp9](https://www.htx.com/invite/en-us/1f?invite_code=fxp9)|-|
+|Hyperliquid|DEX|[JKORF](https://app.hyperliquid.xyz/join/JKORF)|[4% on the first $25M in volume](https://hyperliquid.gitbook.io/hyperliquid-docs/referrals)|
+|Kucoin|CEX|[Sign up](https://www.kucoin.com/r/rf/QBS4FPED)|-|
+|LBank|CEX|[Sign up](https://www.lbank.com/ref/60SLT)|-|
+|Lighter|DEX|[722486VF](https://app.lighter.xyz/?referral=722486VF)|[10% rebate on eligible fees, excluding trades with integrator fees](https://docs.lighter.xyz/programs/referral-program)|
+|OKX|CEX|[14592495](https://www.okx.com/join/14592495)|20%|
+|Tapbit|CEX|[Sign up](https://www.tapbit.com/en/invite/SPBGMSK)|-|
+|Toobit|CEX|[Sign up](https://www.toobit.com/en-US/register?invite_code=zsV19h)|-|
+|WhiteBit|CEX|[Sign up](https://whitebit.com/referral/a8e59b59-186c-4662-824c-3095248e0edf)|-|
+|XT|CEX|[GXG39C](https://www.xt.com/en/accounts/register?ref=GXG39C)|25%|
 
 ### Donations
 Make a one time donation in a crypto currency of your choice. If you prefer to donate in a different currency or network send me a message.
